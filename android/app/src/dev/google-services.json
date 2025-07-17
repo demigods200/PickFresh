@@ -1,0 +1,54 @@
+{
+  "project_info": {
+    "project_number": "322354396186",
+    "project_id": "pick-fresh-dev",
+    "storage_bucket": "pick-fresh-dev.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:322354396186:android:c3471b65473cd7c94f25a3",
+        "android_client_info": {
+          "package_name": "app.pickfresh.mobiledev"
+        }
+      },
+      "oauth_client": [
+        {
+          "client_id": "322354396186-nuhpbhihchdn6u4thk708k0vl9rsqep1.apps.googleusercontent.com",
+          "client_type": 3
+        },
+        {
+          "client_id": "322354396186-nuhpbhihchdn6u4thk708k0vl9rsqep1.apps.googleusercontent.com",
+          "client_type": 1,
+          "android_info": {
+            "package_name": "app.pickfresh.mobiledev",
+            "certificate_hash": "5e8f16062ea3cd2c4a0d547876baa6f38cabf625"
+          }
+        }
+      ],
+      "api_key": [
+        {
+          "current_key": "AIzaSyB0BMlPjC22BzJkJL7XZkPO-hpy613n6iw"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": [
+            {
+              "client_id": "322354396186-nuhpbhihchdn6u4thk708k0vl9rsqep1.apps.googleusercontent.com",
+              "client_type": 3
+            },
+            {
+              "client_id": "322354396186-g47hbc92p4n0dihlbjplvfe39v3t7h4p.apps.googleusercontent.com",
+              "client_type": 2,
+              "ios_info": {
+                "bundle_id": "app.pickfresh.mobiledev"
+              }
+            }
+          ]
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}

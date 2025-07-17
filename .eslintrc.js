@@ -1,4 +1,101 @@
 module.exports = {
-  root: true,
-  extends: '@react-native',
+	root: true,
+	extends: [
+		'@react-native',
+		'eslint:recommended',
+		'plugin:@typescript-eslint/recommended',
+		'plugin:@typescript-eslint/recommended-requiring-type-checking',
+		'plugin:prettier/recommended',
+		'plugin:import/recommended',
+		'plugin:react/recommended',
+		'plugin:react/jsx-runtime',
+	],
+	parser: '@typescript-eslint/parser',
+	ignorePatterns: ['plugins/**/*', 'metro.config.js', 'scripts/**/*.js'],
+	parserOptions: {
+		ecmaFeatures: {
+			jsx: true,
+		},
+		ecmaVersion: 'latest',
+		sourceType: 'module',
+		tsconfigRootDir: '.',
+		project: ['./tsconfig.json'],
+	},
+	settings: {
+		'import/resolver': {
+			node: {
+				extensions: ['.ts', '.tsx'],
+			},
+			typescript: {},
+		},
+		react: {
+			version: '18.x',
+		},
+	},
+	rules: {
+		"no-console": ["warn", { "allow": ["warn", "error"] }],  // Warn for console.log
+		"react-native/no-inline-styles": "warn",  // Warn for inline styles in React Native
+		'@typescript-eslint/no-unused-vars': 'error',
+		'@typescript-eslint/no-use-before-define': 'off',
+		'global-require': 0,
+		'react-hooks/exhaustive-deps': 'off',
+		quotes: ['error', 'single'],
+		'object-curly-spacing': ['error', 'always'],
+		'array-bracket-spacing': ['error', 'never'],
+		'react/require-default-props': ['off'],
+		'react/default-props-match-prop-types': ['error'],
+		'react/sort-prop-types': ['error'],
+		'react/no-array-index-key': 'off',
+		'no-tabs': 'off',
+		'no-void': 'off',
+		'react/jsx-props-no-spreading': 'off',
+		'import/prefer-default-export': 'off',
+		'import/no-extraneous-dependencies': [
+			'error',
+			{ devDependencies: true },
+		],
+		'react/display-name': 'off',
+		'import/extensions': [
+			'error',
+			'ignorePackages',
+			{
+				ts: 'never',
+				tsx: 'never',
+			},
+		],
+		'react/function-component-definition': [
+			'error',
+			{
+				namedComponents: 'arrow-function',
+				unnamedComponents: 'arrow-function',
+			},
+		],
+		'no-plusplus': [
+			'error',
+			{
+				allowForLoopAfterthoughts: true,
+			},
+		],
+		'no-param-reassign': [
+			'error',
+			{
+				props: true,
+				ignorePropertyModificationsFor: ['draft'],
+			},
+		],
+		'prettier/prettier': [
+			'error',
+			{
+				printWidth: 80,
+				endOfLine: 'auto',
+				tabWidth: 4,
+				indentStyle: 'space',
+				useTabs: true,
+				arrowParens: 'avoid',
+				bracketSameLine: false,
+				singleQuote: true,
+				trailingComma: 'all',
+			},
+		],
+	},
 };

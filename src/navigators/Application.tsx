@@ -1,0 +1,217 @@
+import { createBottomTabNavigator } from "@react-navigation/bottom-tabs";
+import { NavigationContainer, useNavigation } from "@react-navigation/native";
+import { CardStyleInterpolators, createStackNavigator } from "@react-navigation/stack";
+import { Text, TouchableOpacity } from "react-native";
+import MIcons from 'react-native-vector-icons/MaterialCommunityIcons';
+import { AccountDetails, AddProductScreen, Browse, Conversation, CreateAccountScreen, Discover, EditDetailScreen, Favourites, ForgetPasswordScreen, LoginScreen, MessagesScreen, Notifications, OrderDetails, OrderFeedback, Orders, Payouts, PayScreen, PickPage, ProductDetailScreen, Profile, ProfileSettings, RateExperienceScreen, RegisterStore, SellerOrders, SellerProductDetails, SellerProducts, SellerProfile, StoreLogin, StoreProducts, TermsScreen } from "../screens";
+import { config } from "../themes/_config";
+import { ApplicationStackParamList, BrowseStackParamList, DiscoverStackParamList, FavouritesStackParamsList, MainTabParamList, ProfileStackParamList } from "../types/navigation";
+
+import { useEffect } from "react";
+import { PermissionsAndroid, Platform } from 'react-native';
+import SellerOrderDetails from "../screens/SellerOrderDetails";
+
+const requestLocationPermission = async () => {
+    if (Platform.OS === 'android') {
+        const granted = await PermissionsAndroid.request(
+            PermissionsAndroid.PERMISSIONS.ACCESS_FINE_LOCATION
+        );
+        if (granted === PermissionsAndroid.RESULTS.GRANTED) {
+            console.log('Location permission granted');
+        } else {
+            console.log('Location permission denied');
+        }
+    }
+};
+
+const icons = {
+    DiscoverStack: {
+        icon: 'compass',
+        title: 'Discover'
+    },
+    BrowseStack: {
+        icon: 'shopping-search',
+        title: 'Browse'
+    },
+    FavouritesStack: {
+        icon: 'heart',
+        title: 'Favourites'
+    },
+    ProfileStack: {
+        icon: 'account',
+        title: 'Profile'
+    },
+}
+
+
+
+const tabBarIconRender = ({ route, color }: { route: keyof MainTabParamList, color: string }) => {
+    return (
+        <MIcons name={icons[route].icon} size={20} color={color} />
+    )
+}
+
+
+const modalHeaderLeft = (title = 'Cancel') => {
+    const navigation = useNavigation()
+    return (
+        <TouchableOpacity style={{ marginLeft: 10 }} onPress={() => navigation.goBack()} >
+            <Text style={{ fontSize: 16 }}>{title}</Text>
+        </TouchableOpacity>
+    )
+}
+
+const modalHeaderRight = () => {
+    const navigation = useNavigation()
+    return (
+        <TouchableOpacity style={{ marginRight: 10 }} onPress={() => navigation.goBack()} >
+            <Text style={{ fontSize: 16, fontWeight: 'bold' }}>Done</Text>
+        </TouchableOpacity>
+    )
+}
+
+const Tab = createBottomTabNavigator<MainTabParamList>()
+const MainTabNavigator = () => {
+
+    useEffect(() => {
+        requestLocationPermission()
+    }, [])
+    return (
+        <Tab.Navigator detachInactiveScreens={false} screenOptions={({ route }) => ({
+            headerShown: false,
+            tabBarIcon: () => tabBarIconRender({ route: route.name, color: 'white' }),
+            tabBarStyle: {
+                backgroundColor: config.colors.background
+            },
+            tabBarLabel: icons[route.name].title
+        })}>
+            <Tab.Screen name='DiscoverStack' component={DiscoverStackNavigator} />
+            <Tab.Screen name='BrowseStack' component={BrowserStackNavigator} />
+            <Tab.Screen name='FavouritesStack' component={FavouritesStackNavigator} />
+            <Tab.Screen name='ProfileStack' component={ProfileStackNavigator} />
+        </Tab.Navigator>
+    )
+}
+
+
+const Stack = createStackNavigator<ApplicationStackParamList>()
+const ApplicationNavigator = () => {
+    return (
+        <NavigationContainer>
+            <Stack.Navigator initialRouteName="LoginScreen" screenOptions={{ cardStyle: { backgroundColor: 'white' } }} >
+                <Stack.Group screenOptions={{
+                    headerShown: false,
+                    headerTintColor: 'white',
+                    headerStyle: { backgroundColor: config.colors.background },
+
+                }} >
+                    <Stack.Screen name="LoginScreen" component={LoginScreen} />
+                    <Stack.Screen name="ResetPassword" component={ForgetPasswordScreen} options={{ title: 'Forgot Password', headerShown: true, headerBackButtonDisplayMode: 'minimal' }} />
+                    <Stack.Screen name="CreateAccount" component={CreateAccountScreen} options={{ title: 'Create Account', headerShown: true, headerBackButtonDisplayMode: 'minimal' }} />
+                    <Stack.Screen name="Main" component={MainTabNavigator} />
+                </Stack.Group>
+                <Stack.Group screenOptions={{ presentation: 'modal', ...(Platform.OS === 'android' ? { cardStyleInterpolator: CardStyleInterpolators.forModalPresentationIOS } : {}) }}>
+                    <Stack.Screen name="Terms" component={TermsScreen} options={{ title: '', headerLeft: () => modalHeaderLeft(), headerRight: modalHeaderRight, headerShown: true, headerStyle: { backgroundColor: 'white' }, headerTintColor: 'black' }} />
+                </Stack.Group>
+            </Stack.Navigator>
+
+        </NavigationContainer>
+    );
+
+}
+
+const ProfileStack = createStackNavigator<ProfileStackParamList>()
+const ProfileStackNavigator = () => {
+    return (
+        <ProfileStack.Navigator initialRouteName="Profile" screenOptions={{
+            headerShown: false,
+            headerTintColor: 'white',
+            headerStyle: { backgroundColor: config.colors.background },
+        }}>
+            <ProfileStack.Screen name="Profile" component={Profile} />
+            <ProfileStack.Screen name="ProfileSettings" component={ProfileSettings} options={{ title: 'Settings', headerShown: true, headerBackButtonDisplayMode: 'minimal' }} />
+            <ProfileStack.Screen name="Orders" component={Orders} options={{ title: 'Orders', headerShown: true, headerBackButtonDisplayMode: 'minimal' }} />
+            <ProfileStack.Screen name="SellerOrders" component={SellerOrders} options={{ title: 'Orders', headerShown: true, headerBackButtonDisplayMode: 'minimal' }} />
+            <ProfileStack.Screen name="OrderDetails" component={OrderDetails} options={{ title: 'Order Details', headerShown: true, headerBackButtonDisplayMode: 'minimal' }} />
+            <ProfileStack.Screen name="SellerOrderDetails" component={SellerOrderDetails} options={{ title: 'Order Details', headerShown: true, headerBackButtonDisplayMode: 'minimal' }} />
+            <ProfileStack.Screen name="StoreLogin" component={StoreLogin} options={{ title: 'My Store', headerShown: true, headerBackButtonDisplayMode: 'minimal' }} />
+            <ProfileStack.Screen name="StoreProducts" component={StoreProducts} options={{ title: 'My Products', headerShown: true, headerBackButtonDisplayMode: 'minimal' }} />
+            <ProfileStack.Screen name="AddProduct" component={AddProductScreen} options={{ title: 'Add Product', headerShown: true, headerBackButtonDisplayMode: 'minimal' }} />
+            <ProfileStack.Screen name="SellerProductDetails" component={SellerProductDetails} options={{ title: 'Product Details', headerShown: true, headerBackButtonDisplayMode: 'minimal' }} />
+            <ProfileStack.Screen name="Notifications" component={Notifications} options={{ title: 'Notifications', headerShown: true, headerBackButtonDisplayMode: 'minimal' }} />
+            <ProfileStack.Screen name="Messages" component={MessagesScreen} options={{ title: 'Messages', headerShown: true, headerBackButtonDisplayMode: 'minimal' }} />
+            <ProfileStack.Screen name="Conversation" component={Conversation} options={{ title: '', headerShown: true, headerBackButtonDisplayMode: 'minimal' }} />
+            <ProfileStack.Screen name="RegisterStore" component={RegisterStore} options={{ title: 'Register Store', headerShown: true, headerBackButtonDisplayMode: 'minimal' }} />
+            <ProfileStack.Screen name="Payouts" component={Payouts} options={{ title: 'Payouts', headerShown: true, headerBackButtonDisplayMode: 'minimal' }} />
+            <ProfileStack.Group screenOptions={{ presentation: 'modal', ...(Platform.OS === 'android' ? { cardStyleInterpolator: CardStyleInterpolators.forModalPresentationIOS } : {}) }}>
+                <ProfileStack.Screen name="AccountDetails" component={AccountDetails} options={{ title: '', headerLeft: () => modalHeaderLeft(), headerRight: modalHeaderRight, headerShown: true, headerStyle: { backgroundColor: 'white' }, headerTintColor: 'black' }} />
+                <ProfileStack.Screen name="EditDetail" component={EditDetailScreen} options={{ title: '', headerLeft: () => modalHeaderLeft(), headerRight: modalHeaderRight, headerShown: true, headerStyle: { backgroundColor: 'white' }, headerTintColor: 'black', headerTitleAlign: 'center' }} />
+                <ProfileStack.Screen name="Terms" component={TermsScreen} options={{ title: '', headerLeft: () => modalHeaderLeft(), headerRight: modalHeaderRight, headerShown: true, headerStyle: { backgroundColor: 'white' }, headerTintColor: 'black' }} />
+                <ProfileStack.Screen name="OrderFeedback" component={OrderFeedback} options={{ title: '', headerLeft: () => modalHeaderLeft(), headerRight: modalHeaderRight, headerShown: true, headerStyle: { backgroundColor: 'white' }, headerTintColor: 'black' }} />
+                <ProfileStack.Screen name="ProductDetails" component={ProductDetailScreen} options={{ headerLeft: () => modalHeaderLeft('Back'), title: '', headerShown: true, headerStyle: { backgroundColor: 'white' }, headerTintColor: 'black' }} />
+            </ProfileStack.Group>
+        </ProfileStack.Navigator>
+    )
+}
+
+const DiscoverStack = createStackNavigator<DiscoverStackParamList>()
+const DiscoverStackNavigator = () => {
+    return (
+        <DiscoverStack.Navigator initialRouteName="Discover" screenOptions={{
+            headerShown: false,
+            headerTintColor: 'white',
+            headerStyle: { backgroundColor: config.colors.background, },
+        }}>
+            <DiscoverStack.Screen name="Discover" component={Discover} />
+            <DiscoverStack.Screen name="Conversation" component={Conversation} options={{ title: '', headerShown: true, headerBackButtonDisplayMode: 'minimal' }} />
+            <DiscoverStack.Group screenOptions={{ presentation: 'modal', ...(Platform.OS === 'android' ? { cardStyleInterpolator: CardStyleInterpolators.forModalPresentationIOS } : {}) }}>
+                <DiscoverStack.Screen name="PickPage" component={PickPage} options={{ headerShown: false }} />
+                <DiscoverStack.Screen name="ProductDetails" component={ProductDetailScreen} options={{ headerLeft: () => modalHeaderLeft('Back'), title: '', headerShown: true, headerStyle: { backgroundColor: 'white' }, headerTintColor: 'black' }} />
+                <DiscoverStack.Screen name="SellerProfile" component={SellerProfile} options={{ headerLeft: () => modalHeaderLeft('Back'), title: '', headerShown: true, headerStyle: { backgroundColor: 'white' }, headerTintColor: 'black' }} />
+                <DiscoverStack.Screen name="SellerProducts" component={SellerProducts} options={{ headerLeft: () => modalHeaderLeft('Back'), title: '', headerShown: true, headerStyle: { backgroundColor: 'white' }, headerTintColor: 'black' }} />
+                <DiscoverStack.Screen name="PayScreen" component={PayScreen} options={{ headerLeft: () => modalHeaderLeft('Back'), title: '', headerShown: true, headerStyle: { backgroundColor: 'white' }, headerTintColor: 'black' }} />
+                <DiscoverStack.Screen name="RateExperience" component={RateExperienceScreen} options={{ title: '',headerLeft: () => null,  headerShown: true, headerStyle: { backgroundColor: 'white' }, headerTintColor: 'black' }} />
+            </DiscoverStack.Group>
+        </DiscoverStack.Navigator>
+    )
+}
+const BrowseStack = createStackNavigator<BrowseStackParamList>()
+const BrowserStackNavigator = () => {
+    return (
+        <BrowseStack.Navigator initialRouteName="Browse" screenOptions={{
+            headerShown: false,
+            headerTintColor: 'white',
+            headerStyle: { backgroundColor: config.colors.background },
+        }}>
+            <BrowseStack.Screen name="Browse" component={Browse} />
+            <BrowseStack.Group screenOptions={{ presentation: 'modal', ...(Platform.OS === 'android' ? { cardStyleInterpolator: CardStyleInterpolators.forModalPresentationIOS } : {}) }}>
+                <BrowseStack.Screen name="ProductDetails" component={ProductDetailScreen} options={{ headerLeft: () => modalHeaderLeft('Back'), title: '', headerShown: true, headerStyle: { backgroundColor: 'white' }, headerTintColor: 'black' }} />
+                <BrowseStack.Screen name="SellerProfile" component={SellerProfile} options={{ headerLeft: () => modalHeaderLeft('Back'), title: '', headerShown: true, headerStyle: { backgroundColor: 'white' }, headerTintColor: 'black' }} />
+                <BrowseStack.Screen name="SellerProducts" component={SellerProducts} options={{ headerLeft: () => modalHeaderLeft('Back'), title: '', headerShown: true, headerStyle: { backgroundColor: 'white' }, headerTintColor: 'black' }} />
+                <BrowseStack.Screen name="PayScreen" component={PayScreen} options={{ headerLeft: () => modalHeaderLeft('Back'), title: '', headerShown: true, headerStyle: { backgroundColor: 'white' }, headerTintColor: 'black' }} />
+                <BrowseStack.Screen name="RateExperience" component={RateExperienceScreen} options={{ title: '',headerLeft: () => null,  headerShown: true, headerStyle: { backgroundColor: 'white' }, headerTintColor: 'black' }} />
+            </BrowseStack.Group>
+        </BrowseStack.Navigator>
+    )
+}
+
+const FavouritesStack = createStackNavigator<FavouritesStackParamsList>()
+const FavouritesStackNavigator = () => {
+    return (
+        <FavouritesStack.Navigator initialRouteName="Favourites" screenOptions={{
+            headerShown: true,
+            headerLeft: () => null,
+            headerTintColor: 'white',
+            headerStyle: { backgroundColor: config.colors.background },
+        }}>
+            <FavouritesStack.Screen name="Favourites" component={Favourites} />
+            <FavouritesStack.Group screenOptions={{ presentation: 'modal', ...(Platform.OS === 'android' ? { cardStyleInterpolator: CardStyleInterpolators.forModalPresentationIOS } : {}) }}>
+                <FavouritesStack.Screen name="ProductDetails" component={ProductDetailScreen} options={{ headerLeft: () => modalHeaderLeft('Back'), title: '', headerShown: true, headerStyle: { backgroundColor: 'white' }, headerTintColor: 'black' }} />
+                <FavouritesStack.Screen name="SellerProfile" component={SellerProfile} options={{ headerLeft: () => modalHeaderLeft('Back'), title: '', headerShown: true, headerStyle: { backgroundColor: 'white' }, headerTintColor: 'black' }} />
+                <FavouritesStack.Screen name="SellerProducts" component={SellerProducts} options={{ headerLeft: () => modalHeaderLeft('Back'), title: '', headerShown: true, headerStyle: { backgroundColor: 'white' }, headerTintColor: 'black' }} />
+            </FavouritesStack.Group>
+        </FavouritesStack.Navigator>
+    )
+}
+
+export default ApplicationNavigator;

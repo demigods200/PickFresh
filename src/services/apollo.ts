@@ -1,0 +1,61 @@
+import { ApolloClient, ApolloLink, HttpLink, InMemoryCache, Observable } from '@apollo/client';
+import { getIdToken } from './firebase';
+
+// API URL
+const API_URL = 'https://pickfresh-dev-303d75707aa3.herokuapp.com/graphql';
+
+// Create the Apollo Client with authentication
+export const createApolloClient = () => {
+  // Create an auth middleware
+  const authMiddleware = new ApolloLink((operation, forward) => {
+    return new Observable(observer => {
+      let handle: any;
+      Promise.resolve(getIdToken())
+        .then(token => {
+          // Add the authorization to the headers
+          operation.setContext({
+            headers: {
+              authorization: token ? `Bearer ${token}` : '',
+            },
+          });
+          
+          handle = forward(operation).subscribe({
+            next: observer.next.bind(observer),
+            error: observer.error.bind(observer),
+            complete: observer.complete.bind(observer),
+          });
+        })
+        .catch(error => {
+          observer.error(error);
+        });
+        
+      // Return cleanup function
+      return () => {
+        if (handle) handle.unsubscribe();
+      };
+    });
+  });
+
+  // Create HTTP link
+  const httpLink = new HttpLink({ uri: API_URL });
+
+  // Return the client with auth middleware
+  return new ApolloClient({
+    // link: from([authMiddleware, httpLink]),
+    link: new HttpLink({ uri: 'https://pickfresh.ngrok.app/graphql' }),
+    cache: new InMemoryCache(),
+    defaultOptions: {
+      watchQuery: {
+        fetchPolicy: 'network-only',
+        errorPolicy: 'all',
+      },
+      query: {
+        fetchPolicy: 'network-only',
+        errorPolicy: 'all',
+      },
+      mutate: {
+        errorPolicy: 'all',
+      },
+    },
+  });
+}; 

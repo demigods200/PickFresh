@@ -1,0 +1,691 @@
+import { useQuery } from '@apollo/client';
+import Slider from '@react-native-community/slider';
+import { useFocusEffect } from '@react-navigation/native';
+import axios from "axios";
+import moment from 'moment';
+import { useCallback, useEffect, useState } from "react";
+import { ActivityIndicator, FlatList, Image, ImageSourcePropType, Modal, Pressable, StyleSheet, Text, TextInput, TouchableOpacity, View } from "react-native";
+import DropDownPicker from "react-native-dropdown-picker";
+import MapView, { Marker, PROVIDER_GOOGLE } from "react-native-maps";
+import DateTimePickerModal from "react-native-modal-datetime-picker";
+import { SafeAreaView } from "react-native-safe-area-context";
+import MIcons from 'react-native-vector-icons/MaterialCommunityIcons';
+import products from '../api/gaphql/queries/products';
+import { NoMatches, ProductItem, Spacer } from "../components/atoms";
+import functions from '../functions';
+import { config } from "../themes/_config";
+import { BrowseScreenProps } from "../types/navigation";
+
+type ProductType = {
+  name: string;
+  type: string;
+  address: string;
+  numberOfRates: number;
+  rating: number;
+  quantity: number;
+  seller: string;
+  size: string;
+  unit: string;
+  price: number;
+  image: ImageSourcePropType | null;
+}
+
+type ProductItemType = {
+  __typename?: string;
+  address: {
+    street: string;
+    city: string;
+    state: string;
+    zipCode: string;
+    country: string;
+  } | null;
+  bagsAvailable: number;
+  category: string;
+  createdAt: string;
+  description: string;
+  id: string;
+  name: string;
+  photos: any | null;
+  pickupSchedule: {
+    __typename: string;
+    date: string;
+    endTime: string;
+    startTime: string;
+    repeat: string
+  } | null
+  price: number;
+  quantity: number;
+  seller: string;
+  size: string;
+  subCategory: string;
+  type: string;
+  unit: string;
+  updatedAt: string;
+  variety: string;
+}
+
+
+const pickUpDayOptions = ["Today", "Tomorrow"];
+const categoryOptions = [
+  { label: 'Citrus (Lemon, Oranges, Limes, and more)', value: 'citrus' },
+  { label: 'Pome (Apples, Pears, Quinces)', value: 'pome' },
+  { label: 'Stone (Peaches, Nectarines, Plums, and more)', value: 'stone' },
+  { label: 'Tropical and Subtropical (Avocados, Mangoes, Papayas, and more)', value: 'tropical' }
+];
+
+const Browse = ({ navigation }: BrowseScreenProps) => {
+
+  const { data: productsData, loading, error, refetch } = useQuery(products.GET_PRODUCTS)
+  const [browseProducts, setProducts] = useState<ProductItemType[]>([])
+
+  useEffect(() => {
+    if (productsData?.products) {
+      console.log('Products data:', productsData.products);
+      setProducts(productsData.products)
+    }
+  }, [productsData])
+
+  useFocusEffect(
+    useCallback(() => {
+      console.log('REFETCHING PRODUCTS')
+      const refreshData = async () => {
+        const result = await refetch();
+        if (result.data?.products) {
+          setProducts(result.data.products);
+        } else {
+          console.error('No products found in the response');
+        }
+      };
+      refreshData();
+      console.log(error)
+    }, [])
+  );
+
+  useEffect(() => {
+    console.log('error:', error)
+  },[error])
+
+
+
+  const tabs = [
+    {
+      label: 'List',
+      id: 'list',
+    },
+    {
+      label: 'Map',
+      id: 'map',
+    }
+  ]
+
+  const getCoordinates = async (address: string) => {
+
+    const apiKey = "AIzaSyDzHyPGPiyk71S9NJl1t6TL06nSuacAATw"
+    const url = `https://maps.googleapis.com/maps/api/geocode/json?address=${encodeURIComponent(address)}&key=${apiKey}`;
+
+    try {
+      const response = await axios.get(url);
+      if (response.data.status === 'OK') {
+        const { lat, lng } = response.data.results[0].geometry.location;
+        return { latitude: lat, longitude: lng };
+      } else {
+        console.warn('Geocoding failed:', response.data.status);
+        return null;
+      }
+
+    } catch (error) {
+      console.error('Error fetching coordinates:', error);
+      return null;
+    }
+
+  }
+
+  const [region, setRegion] = useState({
+    latitude: 34.0522,
+    longitude: -118.2437,
+    latitudeDelta: 0.05,
+    longitudeDelta: 0.05,
+  })
+
+  const [activeTab, setActiveTab] = useState(tabs[0].id);
+
+  const [filterVisible, setFilterVisible] = useState<boolean>(false)
+  const [query, setQuery] = useState('');
+  const [markers, setMarkers] = useState<{ id: number; image: ImageSourcePropType; name: string; seller: string; coordinates: { latitude: any; longitude: any; } }[]>([]);
+  const getAllCoordinates = async (dataArray: ProductItemType[]) => {
+
+  const markersArray: {
+    id: number;
+    image: string;
+    name: string;
+    seller: string;
+    coordinates: any;
+    details: ProductItemType
+  }[] = [];
+
+  for (let index = 0; index < dataArray.length; index++) {
+    const item = dataArray[index];
+    const address = `${item?.address?.street}, ${item.address?.city}, ${item.address?.state}, ${item.address?.zipCode}, ${item.address?.country}`;
+    const coords = await getCoordinates(address);
+
+
+    if (coords) {
+      markersArray.push({
+        id: index,
+        image: functions.convertToUrl(item.photos[0]),
+        name: item.name,
+        seller: item.seller,
+        coordinates: coords,
+        details: item
+      });
+    }
+  }
+
+  return markersArray;
+};
+
+  const [inputs, setInputs] = useState({
+    Type: '',
+    Location: '',
+  });
+  const [showSoldOut, setShowSoldOut] = useState(false);
+  const [pickupDay, setPickupDay] = useState<string | null>(null);
+  const [categoryOpen, setCategoryOpen] = useState(false);
+  const [category, setCategory] = useState<string | null>(null);
+  const [maxPrice, setMaxPrice] = useState<number>(0);
+  const [maxPriceState, setMaxPriceState] = useState<number>(0);
+  const [distanceFilter, setDistanceFilter] = useState<number>(0);
+  const [distanceFilterState, setDistanceFilterState] = useState<number>(0);
+  const [startTime, setStartTime] = useState<Date | null>(null);
+  const [endTime, setEndTime] = useState<Date | null>(null);
+  const [timeMode, setTimeMode] = useState<'start' | 'end' | null>(null);
+  const [isTimePickerVisible, setTimePickerVisible] = useState<boolean>(false);
+
+  const handleInputChange = (key: 'Type' | 'Location', value: string) => {
+    setInputs((prev) => ({ ...prev, [key]: value }));
+  };
+
+  const [hasFilterApplied, setHasFilterApplied] = useState<boolean>(false)
+
+  const handleApplyFilter = () => {
+    if (showSoldOut || category || pickupDay || maxPrice > 0 || distanceFilter > 0 || startTime || endTime) {
+      setHasFilterApplied(true)
+    } else {
+      setHasFilterApplied(false)
+    }
+    setMaxPrice(maxPriceState)
+    setDistanceFilter(distanceFilterState)
+    setFilterVisible(false)
+  }
+
+
+  const getRegionForCoordinates = (points) => {
+    if (points.length === 0) return null;
+
+    let minLat = points[0].coordinates.latitude;
+    let maxLat = points[0].coordinates.latitude;
+    let minLng = points[0].coordinates.longitude;
+    let maxLng = points[0].coordinates.longitude;
+
+    points.forEach(point => {
+      const { latitude, longitude } = point.coordinates;
+
+      minLat = Math.min(minLat, latitude);
+      maxLat = Math.max(maxLat, latitude);
+      minLng = Math.min(minLng, longitude);
+      maxLng = Math.max(maxLng, longitude);
+    });
+
+    const latitude = (minLat + maxLat) / 2;
+    const longitude = (minLng + maxLng) / 2;
+
+    const latitudeDelta = (maxLat - minLat) * 1.5 || 0.01; // fallback delta
+    const longitudeDelta = (maxLng - minLng) * 1.5 || 0.01;
+
+    return {
+      latitude,
+      longitude,
+      latitudeDelta,
+      longitudeDelta
+    };
+  };
+
+  const handleTimeConfirm = (selectedTime: Date) => {
+    if (timeMode === 'start') {
+      setStartTime(selectedTime);
+    } else {
+      setEndTime(selectedTime);
+    }
+    setTimePickerVisible(false);
+  };
+
+
+
+
+
+  useEffect(() => {
+    const fetchCoordinates = async () => {
+      try {
+        if (browseProducts.length > 0) {
+          const coordsList = await getAllCoordinates(browseProducts)
+
+          setMarkers(coordsList)
+
+          const region = getRegionForCoordinates(coordsList);
+          if (region) {
+            setRegion(region);
+          }
+
+        }
+
+      } catch (error) {
+        console.error('Error fetching coordinates:', error);
+      }
+    }
+
+
+    fetchCoordinates();
+  }, [browseProducts])
+
+  const handleClearFilters = () => {
+    setShowSoldOut(false);
+    setPickupDay(null);
+    setCategory(null);
+    setMaxPrice(0);
+    setDistanceFilter(0)
+    setStartTime(null);
+    setEndTime(null);
+  }
+
+
+
+  const renderSearch = () => {
+    return (
+      <View
+        style={styles.searchContainer}
+      >
+        <MIcons name="magnify" size={20} color="#888" />
+        <TextInput
+          style={styles.searchTextInput}
+          placeholder="Search"
+          placeholderTextColor="#888"
+          value={query}
+          onChangeText={setQuery}
+        />
+        {query.length > 0 && (
+          <TouchableOpacity onPress={() => setQuery('')}>
+            <MIcons name="close" size={20} color="#888" />
+          </TouchableOpacity>
+        )}
+      </View>
+    )
+  }
+
+
+  const CustomMarker = ({ image }: { image?: ImageSourcePropType; }) => {
+
+    const fruitImage = { uri: image as string }
+    const defaultImage = require('../images/default.png')
+    return (
+
+      <View style={styles.markerContainer}>
+        <Image source={image ? fruitImage : defaultImage} style={styles.markerImage} />
+      </View>
+
+    );
+  };
+
+
+  const renderMap = () => {
+    const filteredProducts = browseProducts.filter((product) =>
+      product.name.toLowerCase().includes(query.toLowerCase())
+    );
+    return filteredProducts.length === 0 ? (
+      <NoMatches />
+    ) : (
+      <MapView
+      provider= {PROVIDER_GOOGLE}
+        style={styles.map}
+        //specify our coordinates.
+        initialRegion={region}
+        zoomControlEnabled={true}
+        zoomEnabled={true}
+      >
+
+        {markers.map((item, index) => {
+          console.log('Rendering marker for item:', item);
+          return (
+            <Marker
+              key={index}
+              coordinate={{ latitude: item.coordinates.latitude, longitude: item.coordinates.longitude }}
+              onPress={() => { 
+                navigation.navigate('ProductDetails', { item: item.details }) }}
+            >
+              <CustomMarker image={item.image} />
+
+            </Marker>
+          )
+        })}
+
+      </MapView>
+    )
+  }
+
+  const renderListItem = ({ item, index }: { item: ProductItemType; index: number }) => {
+    return (
+      <ProductItem
+        title={item.name}
+        seller={item.seller}
+        price={item.price}
+        quantity={item.quantity}
+        unit={item.unit}
+        image={item.photos}
+        location={item.address}
+        favorite={false}
+        size={item.size}
+        onPress={() => { navigation.navigate('ProductDetails', { item: item }) }}
+        type={item.type}
+        numberOfRates={0}
+        rating={0}
+        variety={item.variety}
+      />
+
+    )
+  }
+
+  const renderList = () => {
+    const filteredProducts = browseProducts.filter((product) =>
+      product.name.toLowerCase().includes(query.toLowerCase())
+    );
+    return filteredProducts.length === 0 ? (
+      <NoMatches />
+    ) : (
+      <View style={styles.listContainer}>
+        <FlatList
+          data={filteredProducts}
+          renderItem={renderListItem}
+          showsVerticalScrollIndicator={false}
+          contentContainerStyle={{ paddingBottom: 20 }} />
+      </View>
+    )
+  }
+
+  return (
+    <SafeAreaView style={styles.container}>
+      <View style={styles.headerCont}>
+        {renderSearch()}
+        {/* <TouchableOpacity style={{ marginLeft: 10 }} onPress={() => setFilterVisible(true)}> */}
+        <TouchableOpacity style={{ marginLeft: 10 }} onPress={() => functions.comingSoon()}>
+          <MIcons name="tune-variant" size={25} color={'black'} />
+          {hasFilterApplied && <View style={styles.redDot} />}
+        </TouchableOpacity>
+      </View>
+      {loading ? (
+        <View style={{ flex: 1, justifyContent: 'center', alignItems: 'center' }}>
+          <ActivityIndicator size="large" color={config.colors.background} />
+        </View>
+      ) :
+        <>
+          <View style={{ flexDirection: 'row' }}>
+            {tabs.map((tab) => {
+              return (
+                <TouchableOpacity style={{ flex: 1, borderColor: activeTab === tab.id ? config.colors.background : config.colors.darkGray, borderWidth: StyleSheet.hairlineWidth, padding: 10, alignContent: 'center', backgroundColor: activeTab === tab.id ? config.colors.background : config.colors.lightGray }} onPress={() => setActiveTab(tab.id)} key={tab.id}>
+                  <Text style={{ textAlign: 'center', fontWeight: 'bold', color: activeTab === tab.id ? 'white' : config.colors.background }}>{tab.label}</Text>
+                </TouchableOpacity>
+              )
+            })}
+          </View>
+          <Spacer size={20} />
+          {activeTab === 'map' ? renderMap() : renderList()}
+        </>}
+
+      <Modal visible={filterVisible} transparent animationType="slide" onRequestClose={() => setFilterVisible(false)}>
+        <View style={styles.modalOverlay}>
+          <View style={styles.modalContent}>
+            {/* Tab Switcher */}
+            <TouchableOpacity onPress={() => setShowSoldOut(!showSoldOut)}>
+              <View style={{ flexDirection: 'row', marginBottom: 15, alignItems: 'center' }}>
+                <Text style={[styles.tabText, { width: '45%', fontSize: 16, color: config.colors.background }]}>Show Sold Out</Text>
+                <MIcons name={showSoldOut ? "checkbox-marked-outline" : "checkbox-blank-outline"} size={25} color={config.colors.background} />
+              </View>
+            </TouchableOpacity>
+            <View>
+              <Text style={[styles.tabText, { color: config.colors.background, fontSize: 16, marginBottom: 5 }]}>Pick up day</Text>
+              <View style={styles.tabContainer}>
+                {pickUpDayOptions.map((tab) => (
+                  <TouchableOpacity
+                    key={tab}
+                    style={[
+                      styles.tabButton,
+                      pickupDay === tab && styles.activeTabButton,
+                    ]}
+                    onPress={() => setPickupDay(tab)}
+                  >
+                    <Text style={styles.tabText}>{tab}</Text>
+                  </TouchableOpacity>
+                ))}
+              </View>
+            </View>
+
+            <Text style={[styles.tabText, { color: config.colors.background, fontSize: 16, marginBottom: 5 }]}>Pick up time</Text>
+            <View style={[styles.tabContainer, { marginBottom: 10 }]}>
+              <TouchableOpacity style={[styles.tabButton, styles.activeTabButton]} onPress={() => {
+                setTimeMode('start');
+                setTimePickerVisible(true);
+              }}>
+                <Text style={styles.tabText}> {startTime ? moment(startTime).format('h:mm A') : 'Choose Start Time'}</Text>
+              </TouchableOpacity>
+            </View>
+
+            <View style={styles.tabContainer}>
+              <TouchableOpacity style={[styles.tabButton, styles.activeTabButton]} onPress={() => {
+                setTimeMode('end');
+                setTimePickerVisible(true);
+              }}>
+                <Text style={styles.tabText}> {endTime ? moment(endTime).format('h:mm A') : 'Choose End Time'}</Text>
+              </TouchableOpacity>
+
+            </View>
+            <View style={{ marginBottom: 20 }}>
+              <Text style={[styles.tabText, { color: config.colors.background, fontSize: 16, marginBottom: 5 }]}>Category</Text>
+              <DropDownPicker
+                open={categoryOpen}
+                setOpen={(open) => {
+                  setCategoryOpen(open);
+                }}
+                value={category}
+                setValue={setCategory}
+                items={categoryOptions}
+                zIndex={900}
+                listMode="SCROLLVIEW"
+                style={{ borderColor: config.colors.darkGray }}
+                itemKey={'value'}
+              />
+            </View>
+            <View style={{ marginBottom: 20 }}>
+              <Text style={[styles.tabText, { color: config.colors.background, fontSize: 16, marginBottom: 5 }]}>{`Price Range: $${maxPriceState}`}</Text>
+              <Slider style={{ width: '100%', height: 40 }}
+                minimumValue={0}
+                maximumValue={100}
+                step={10}
+                value={maxPrice || 0}
+                onValueChange={(value) => setMaxPriceState(value)}
+                minimumTrackTintColor="#4CAF50"
+                maximumTrackTintColor="#ddd"
+                thumbTintColor="#4CAF50"
+              />
+            </View>
+            <View style={{ marginBottom: 20 }}>
+              <Text style={[styles.tabText, { color: config.colors.background, fontSize: 16, marginBottom: 5 }]}>{`Distance: ${distanceFilterState} miles`}</Text>
+              <Slider style={{ width: '100%', height: 40 }}
+                minimumValue={0}
+                maximumValue={100}
+                step={10}
+                value={distanceFilter || 0}
+                onValueChange={(value) => setDistanceFilterState(value)}
+                minimumTrackTintColor="#4CAF50"
+                maximumTrackTintColor="#ddd"
+                thumbTintColor="#4CAF50"
+              />
+            </View>
+
+
+            {/* Apply Button */}
+            <Pressable style={styles.closeButton} onPress={handleApplyFilter}>
+              <Text style={styles.closeText}>Apply Filter</Text>
+            </Pressable>
+            <Spacer size={5} />
+            <Pressable style={styles.closeButton} onPress={handleClearFilters}>
+              <Text style={styles.closeText}>Clear Filter</Text>
+            </Pressable>
+          </View>
+        </View>
+      </Modal>
+
+      <DateTimePickerModal
+        isVisible={isTimePickerVisible}
+        mode={"time"}
+        date={new Date()}
+        onConfirm={handleTimeConfirm}
+        onCancel={() => setTimePickerVisible(false)}
+        is24Hour={false}
+      />
+    </SafeAreaView>
+  );
+}
+
+const styles = StyleSheet.create({
+  container: {
+    flex: 1, //the container will fill the whole screen.
+    paddingHorizontal: 15,
+    marginTop: 30,
+  },
+  map: {
+    height: '80%',
+    width: '100%',
+  },
+  searchContainer: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    borderWidth: 1,
+    borderColor: '#ccc',
+    borderRadius: 4,
+    paddingHorizontal: 10,
+    paddingVertical: 5,
+    flex: 1
+  },
+  searchTextInput: {
+    flex: 1,
+    marginLeft: 10,
+    fontSize: 16,
+    color: '#333',
+  },
+  headerCont: {
+    flexDirection: 'row', alignItems: 'center', marginBottom: 10
+  },
+  listContainer: {
+    flex: 1,
+  },
+  markerContainer: {
+    alignItems: 'center',
+    backgroundColor: '#fff',
+    borderRadius: 8,
+    // padding: 4,
+    elevation: 4,
+    shadowColor: '#000',
+    shadowOffset: { width: 0, height: 1 },
+    shadowOpacity: 0.3,
+    shadowRadius: 2,
+  },
+  markerImage: {
+    width: 35,
+    height: 35,
+    borderRadius: 4,
+    marginBottom: 4,
+  },
+  filterButton: {
+    backgroundColor: '#4CAF50',
+    paddingVertical: 12,
+    borderRadius: 8,
+    alignItems: 'center',
+  },
+  filterText: {
+    color: '#fff',
+    fontWeight: 'bold',
+  },
+  modalOverlay: {
+    flex: 1,
+    backgroundColor: '#000000aa',
+    justifyContent: 'center',
+    paddingHorizontal: 20,
+  },
+  modalContent: {
+    backgroundColor: '#fff',
+    borderRadius: 12,
+    padding: 20,
+  },
+  tabContainer: {
+    flexDirection: 'row',
+    marginBottom: 20,
+  },
+  tabButton: {
+    flex: 1,
+    paddingVertical: 10,
+    backgroundColor: '#eee',
+    alignItems: 'center',
+    marginRight: 4,
+    borderRadius: 6,
+  },
+  activeTabButton: {
+    backgroundColor: '#4CAF50',
+  },
+  tabText: {
+    color: '#000',
+    fontWeight: 'bold',
+  },
+  inputContainer: {
+    marginBottom: 20,
+  },
+  textInput: {
+    borderWidth: 1,
+    borderColor: '#ccc',
+    borderRadius: 8,
+    paddingHorizontal: 12,
+    paddingVertical: 10,
+    fontSize: 16,
+  },
+  closeButton: {
+    backgroundColor: '#4CAF50',
+    paddingVertical: 12,
+    borderRadius: 8,
+    alignItems: 'center',
+  },
+  closeText: {
+    color: '#fff',
+    fontWeight: 'bold',
+  },
+  redDot: {
+    width: 8,
+    height: 8,
+    borderRadius: 4,
+    backgroundColor: 'red',
+    position: 'absolute',
+    top: 0,
+    right: 0
+  },
+  inputWrapper: {
+    position: 'relative',
+    justifyContent: 'center',
+  },
+  clearButton: {
+    position: 'absolute',
+    right: 10,
+    top: 10,
+    zIndex: 1,
+  },
+  clearText: {
+    fontSize: 18,
+    color: '#888',
+  },
+});
+export default Browse;
