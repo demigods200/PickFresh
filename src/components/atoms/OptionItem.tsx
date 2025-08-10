@@ -4,6 +4,8 @@ import { useState } from "react";
 import { StyleSheet, Text, TouchableOpacity, View } from "react-native";
 import MIcons from 'react-native-vector-icons/MaterialCommunityIcons';
 import stripe from "../../api/gaphql/mutations/stripe";
+import { storage } from "../../storage";
+import useUserStore from "../../store/userStore";
 import { ProfileApplicationStackParamList } from "../../types/navigation";
 import Spacer from "./Spacer";
 
@@ -15,6 +17,8 @@ const OptionItem = ({ label, navigateTo, icon }: { label: string; navigateTo: 'O
     const [newUser, setNewUser] = useState<boolean>(true);
     const sampleSellerId = '2f28654a-fa47-40cb-92a7-4b4807052191'
 
+    
+    const {clearUser} = useUserStore()
 
     const navigation = useNavigation<NavigationProp<ProfileApplicationStackParamList>>()
 
@@ -31,6 +35,8 @@ const OptionItem = ({ label, navigateTo, icon }: { label: string; navigateTo: 'O
                 navigation.navigate(navigateTo)
             // }
         } else {
+            storage.clearAll()
+            clearUser()
             navigation.reset({
                 index: 0,
                 routes: [{ name: 'LoginScreen' }]

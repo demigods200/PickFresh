@@ -1,5 +1,4 @@
 import { useMutation } from "@apollo/client";
-import auth from '@react-native-firebase/auth';
 import React, { useState } from "react";
 import { ActivityIndicator, Alert, FlatList, Image, StyleSheet, Text, TouchableOpacity, View } from "react-native";
 import DateTimePickerModal from "react-native-modal-datetime-picker";
@@ -7,7 +6,8 @@ import { TextInput } from "react-native-paper";
 import MIcons from 'react-native-vector-icons/MaterialCommunityIcons';
 import user from "../api/gaphql/mutations/user";
 import { Button, Spacer } from "../components/atoms";
-import { signInWithGoogle } from "../services/firebase";
+import { signUpWithGoogle } from "../services/firebase";
+import { storage } from "../storage";
 import { config } from "../themes/_config";
 import { ApplicationScreenProps } from "../types/navigation";
 
@@ -17,17 +17,17 @@ const CREATE_ACCOUNT_INPUTS = [
 		key: 'email',
 		type: 'email'
 	},
-	{
-		label: 'First Name',
-		key: 'first_name',
-		type: 'string'
-	},
-	{
-		label: 'Last Name',
-		key: 'last_name',
-		type: 'string'
+	// {
+	// 	label: 'First Name',
+	// 	key: 'first_name',
+	// 	type: 'string'
+	// },
+	// {
+	// 	label: 'Last Name',
+	// 	key: 'last_name',
+	// 	type: 'string'
 
-	},
+	// },
 	{
 		label: 'Password',
 		key: 'password',
@@ -38,22 +38,22 @@ const CREATE_ACCOUNT_INPUTS = [
 		key: 'confirm_password',
 		type: 'password'
 	},
-	{
-		label: 'Date of Birth',
-		key: 'dob',
-		type: 'dob'
-	},
-	{
-		label: 'Contact Number',
-		key: 'contact_number',
-		type: 'number'
-	},
-	{ label: 'Street', key: 'street', type: 'string' },
-	{ label: 'City', key: 'city', type: 'string' },
-	{ label: 'State', key: 'state', type: 'string' },
-	{ label: 'Country', key: 'country', type: 'string' },
-	{ label: 'Zip Code', key: 'zipCode', type: 'string' },
-	{ label: 'Gender', key: 'gender', type: 'gender' },
+	// {
+	// 	label: 'Date of Birth',
+	// 	key: 'dob',
+	// 	type: 'dob'
+	// },
+	// {
+	// 	label: 'Contact Number',
+	// 	key: 'contact_number',
+	// 	type: 'number'
+	// },
+	// { label: 'Street', key: 'street', type: 'string' },
+	// { label: 'City', key: 'city', type: 'string' },
+	// { label: 'State', key: 'state', type: 'string' },
+	// { label: 'Country', key: 'country', type: 'string' },
+	// { label: 'Zip Code', key: 'zipCode', type: 'string' },
+	// { label: 'Gender', key: 'gender', type: 'gender' },
 
 ]
 
@@ -102,6 +102,8 @@ const CreateAccountScreen = ({ navigation }: ApplicationScreenProps) => {
 	};
 
 	const [registerUser] = useMutation(user.REGISTER_USER)
+	const [signInWithFirebase] = useMutation(user.SIGN_IN_WITH_FIREBASE);
+	const [validateToken] = useMutation(user.VALIDATE_TOKEN)
 
 	function isValidEmail(email: string) {
 		const regex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
@@ -152,7 +154,7 @@ const CreateAccountScreen = ({ navigation }: ApplicationScreenProps) => {
 							{['MALE', 'FEMALE'].map((option) => (
 								<TouchableOpacity
 									key={option}
-									onPress={() => setState((prev) => ({ ...prev, gender: option as'MALE' | 'FEMALE' }))}
+									onPress={() => setState((prev) => ({ ...prev, gender: option as 'MALE' | 'FEMALE' }))}
 									style={[
 										styles.genderButton,
 										state.gender === option && styles.genderButtonSelected
@@ -220,43 +222,68 @@ const CreateAccountScreen = ({ navigation }: ApplicationScreenProps) => {
 
 		setIsLoading(true);
 		try {
-			const res = await registerUser({
+			// const res = await registerUser({
+			// 	variables: {
+			// 		input: {
+			// 			addressInfo: {
+			// 				city: state.city,
+			// 				country: state.country,
+			// 				state: state.state,
+			// 				street: state.street,
+			// 				zipCode: state.zipCode
+			// 			},
+			// 			contactInfo: {
+			// 				email: state.email,
+			// 				phoneNumber: state.contact_number
+			// 			},
+			// 			password: state.password,
+			// 			userInfo: {
+			// 				dateOfBirth: state.dob,
+			// 				firstName: state.first_name,
+			// 				gender: state.gender,
+			// 				lastName: state.last_name,
+			// 			}
+			// 		}
+			// 	}
+			// })
+
+			const user = await registerUser({
 				variables: {
 					input: {
-						addressInfo: {
-							city: state.city,
-							country: state.country,
-							state: state.state,
-							street: state.street,
-							zipCode: state.zipCode
-						},
-						contactInfo: {
-							email: state.email,
-							phoneNumber: state.contact_number
-						},
+						email: state.email,
 						password: state.password,
-						userInfo: {
-							dateOfBirth: state.dob,
-							firstName: state.first_name,
-							gender: state.gender,
-							lastName: state.last_name,
-						}
 					}
 				}
-			})
+			});
+			console.log('Google sign-up response: ', JSON.stringify(user));
 
-			if (res.errors) {
-				console.log(res)
-				Alert.alert("Error", res.errors[0].message || "Failed to create account");
+			if (user.errors) {
+				console.log(user)
+				Alert.alert("Error", user.errors[0].message || "Failed to create account");
 				return;
 			} else {
-				await auth().signInWithCustomToken(res.data.registerUser.auth.token)
-				console.log('User created successfully: ', res.data);
-				Alert.alert("Success", "Account created successfully");
-				navigation.navigate('Main');
+
+				try{
+					const validationRes = await validateToken({
+						variables: {
+							input: {
+								token: user.data.registerUser.auth.token
+							}
+						}
+					})
+
+					console.log("Token validation success: ", validationRes.data.validateToken);
+					if(validationRes.data.validateToken.id){
+						storage.set('id', validationRes.data.validateToken.id);
+						navigation.navigate('Main');
+					}
+				}catch{
+					Alert.alert("Token Validation Error", "Failed to validate token.");
+				}
+				
 			}
 		} catch (error: any) {
-			Alert.alert("Error", error.message || "Failed to create account");
+			Alert.alert("Error2", error.message || "Failed to create account");
 		} finally {
 			setIsLoading(false);
 		}
@@ -270,10 +297,37 @@ const CreateAccountScreen = ({ navigation }: ApplicationScreenProps) => {
 
 		setIsGoogleLoading(true);
 		try {
-			const user = await signInWithGoogle();
-			console.log('Google sign-up success: ', user);
-			navigation.navigate('Main');
+			const user = await signUpWithGoogle();
+
+			const res = await signInWithFirebase({
+				variables: {
+					idToken: user
+				}
+			})
+
+			if (res.data.signInWithFirebase.auth.token) {
+				console.log("Firebase sign-in success: ", res.data.signInWithFirebase.auth.token);
+				try {
+					const validationRes = await validateToken({
+						variables: {
+							input: {
+								token: res.data.signInWithFirebase.auth.token
+							}
+						}
+					})
+					if (validationRes.data) {
+						console.log("Token validation success: ", validationRes.data.validateToken);
+						storage.set('id', validationRes.data.validateToken.id);
+						navigation.navigate('Main');
+					}
+				} catch (error) {
+					console.log("Token validation error: ", JSON.stringify(error));
+				}
+			}
+
+			console.log('Google sign-up response----: ', JSON.stringify(res));
 		} catch (error: any) {
+			console.log('Google sign-up error::::::: ', error);
 			Alert.alert("Google Sign-up Error", error.message || "Google sign-up failed");
 		} finally {
 			setIsGoogleLoading(false);
@@ -420,7 +474,7 @@ const styles = StyleSheet.create({
 	genderContainer: {
 		flexDirection: 'row',
 		marginTop: 5,
-		
+
 	},
 	genderButton: {
 		paddingVertical: 10,

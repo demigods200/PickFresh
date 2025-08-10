@@ -1,7 +1,8 @@
 import moment from 'moment';
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Alert, FlatList, Image, KeyboardAvoidingView, PermissionsAndroid, Platform, ScrollView, StyleSheet, Text, TextInput, TouchableOpacity, View } from "react-native";
 import DropDownPicker from "react-native-dropdown-picker";
+import Geolocation from 'react-native-geolocation-service';
 import { GooglePlacesAutocomplete } from 'react-native-google-places-autocomplete';
 import { launchImageLibrary } from 'react-native-image-picker';
 import DateTimePickerModal from "react-native-modal-datetime-picker";
@@ -166,6 +167,88 @@ const AddProductScreen = ({ navigation, route }: ProfileScreenProps) => {
 
     const [photos, setPhotos] = useState<{ uri: string | undefined; type: string; name: string }[]>([]);
     const [uploading, setUploading] = useState(false);
+
+    const placesRef = useRef<typeof GooglePlacesAutocomplete>(null);
+
+    useEffect(() => {
+        const requestLocationPermission = async () => {
+            if (Platform.OS === 'android') {
+                console.log('Requesting location permission on Android');
+                const granted = await PermissionsAndroid.request(
+                    PermissionsAndroid.PERMISSIONS.ACCESS_FINE_LOCATION,
+                    {
+                        title: 'Location Permission',
+                        message: 'We need access to your location to autofill your address.',
+                        buttonNeutral: 'Ask Me Later',
+                        buttonNegative: 'Cancel',
+                        buttonPositive: 'OK',
+                    }
+                );
+
+                if (granted === PermissionsAndroid.RESULTS.GRANTED) {
+                    Geolocation.getCurrentPosition(onLocationSuccess, onLocationError, {
+                        enableHighAccuracy: true,
+                        timeout: 15000,
+                        maximumAge: 10000,
+                    });
+                }
+            } else {
+                const status = await Geolocation.requestAuthorization('whenInUse');
+                if (status === 'granted') {
+                    Geolocation.getCurrentPosition(onLocationSuccess, onLocationError, {
+                        enableHighAccuracy: true,
+                        timeout: 15000,
+                        maximumAge: 10000,
+                    });
+                }
+            }
+        };
+
+        const onLocationSuccess = (position) => {
+            const { latitude, longitude } = position.coords;
+            reverseGeocode(latitude, longitude);
+        };
+
+        const onLocationError = (error) => {
+            console.error('Geolocation error:', error);
+            Alert.alert('Error', 'Unable to get your current location.');
+        };
+
+        requestLocationPermission();
+    }, []);
+
+    const reverseGeocode = async (latitude, longitude) => {
+        console.log('Reverse geocoding coordinates:', latitude, longitude);
+        try {
+            const apiKey = "AIzaSyDzHyPGPiyk71S9NJl1t6TL06nSuacAATw";
+            const url = `https://maps.googleapis.com/maps/api/geocode/json?latlng=${latitude},${longitude}&key=${apiKey}`;
+            const res = await fetch(url);
+            const data = await res.json();
+            console.log('Reverse geocoding URL:', data);
+
+            if (data.status === 'OK') {
+                const address = data.results[0];
+                const getComponent = (type) =>
+                    address.address_components.find((c) => c.types.includes(type))?.long_name || '';
+
+                const street = `${getComponent('street_number')} ${getComponent('route')}`.trim();
+
+                setLocation({
+                    street,
+                    city: getComponent('locality'),
+                    state: getComponent('administrative_area_level_1'),
+                    country: getComponent('country'),
+                    zipCode: getComponent('postal_code'),
+                });
+            } else {
+                console.warn('Failed to get address:', data.status);
+            }
+        } catch (error) {
+            console.error('Reverse geocoding failed:', error);
+        }
+    };
+
+
 
 
 
@@ -365,7 +448,7 @@ const AddProductScreen = ({ navigation, route }: ProfileScreenProps) => {
                         city: location.city,
                         state: location.state,
                         country: location.country,
-                        zipCode: location.zipCode
+                        zipcode: location.zipCode
                     },
                     pickupSchedule: {
                         date: date,
@@ -378,6 +461,8 @@ const AddProductScreen = ({ navigation, route }: ProfileScreenProps) => {
                 },
             },
         };
+
+        console.log('Operations:', JSON.stringify(operations, null, 2));
 
         const map = {};
         photos.forEach((_, i) => {
@@ -556,6 +641,7 @@ const AddProductScreen = ({ navigation, route }: ProfileScreenProps) => {
                 <Text style={styles.label}>Location</Text>
                 <View style={{ zIndex: 999999, position: 'relative' }}>
                     <GooglePlacesAutocomplete
+                        ref={placesRef}
                         placeholder='Search'
                         fetchDetails={true}
                         onPress={(data, details = null) => {
@@ -582,11 +668,19 @@ const AddProductScreen = ({ navigation, route }: ProfileScreenProps) => {
                             if (missingFields.length > 0) {
                                 Alert.alert(
                                     'Incomplete Address',
-                                    `The selected location is missing: ${missingFields.join(', ')}. Please choose a more complete address.`
+                                    `The selected location is missing: ${missingFields.join(', ')}. Please choose a more complete address.`,
+                                    [
+                                        {
+                                            text: 'OK',
+                                            onPress: () => {
+                                                // Clear the input field after pressing OK
+                                                placesRef.current?.setAddressText('');
+                                            }
+                                        }
+                                    ]
                                 );
                                 return;
                             }
-
                             // If all required parts exist, update the location
                             setLocation({
                                 street,
@@ -636,6 +730,13 @@ const AddProductScreen = ({ navigation, route }: ProfileScreenProps) => {
                     />
 
                 </View>
+
+                <Button title='Use Current Location' onPress={() => {
+
+                    const fullAddress = `${location.street}, ${location.city}, ${location.state}, ${location.zipCode}, ${location.country}`;
+                    placesRef.current?.setAddressText(fullAddress);
+
+                }} />
 
 
                 <Text style={styles.label}>Price</Text>

@@ -5,9 +5,77 @@ const REGISTER_USER = gql`
     registerUser(input: $input) {
       auth {
         token
+        expiresIn
+      }
+      user {
+        id
+        email
       }
     }
   }
 `;
 
-export default { REGISTER_USER };
+const SIGN_IN_WITH_FIREBASE = gql`
+  mutation SignInWithFirebase($idToken: String!) {
+    signInWithFirebase(idToken: $idToken) {
+      auth {
+        token
+        expiresIn
+      }
+      user {
+      id
+      email
+    }
+    }
+  }
+`
+
+const SIGN_IN_BY_EMAIL_PASSWORD = gql`
+  mutation SignInByEmailAndPassword($email: String!, $password: String!) {
+  signInByEmailAndPassword(input: {
+    email: $email
+    password: $password
+  }) {
+    auth {
+      token
+      expiresIn
+    }
+    user {
+      id
+      email
+    }
+  }
+}
+`;
+
+const VALIDATE_TOKEN = gql `
+mutation ValidateToken($input: ValidateTokenInput!) {
+  validateToken(input: $input) {
+    id
+    email
+  }
+}
+`;
+
+const UPDATE_USER_PROFILE = gql`
+mutation UpdateUserProfile($input: UpdateUserInput!) {
+    updateUser(input: $input) {
+      id
+      email
+      firstName
+      lastName
+      phoneNumber
+      address {
+        street
+        city
+        state
+        country
+        zipcode
+      }
+    }
+  }
+`
+
+
+
+export default { REGISTER_USER, SIGN_IN_WITH_FIREBASE, SIGN_IN_BY_EMAIL_PASSWORD, VALIDATE_TOKEN, UPDATE_USER_PROFILE };

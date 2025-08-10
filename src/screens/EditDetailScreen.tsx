@@ -1,5 +1,5 @@
-import { useState } from "react";
-import { StyleSheet, TouchableOpacity } from "react-native";
+import { useLayoutEffect, useState } from "react";
+import { StyleSheet, Text, TouchableOpacity } from "react-native";
 import DateTimePickerModal from "react-native-modal-datetime-picker";
 import { TextInput } from "react-native-paper";
 import { SafeAreaView } from "react-native-safe-area-context";
@@ -8,11 +8,30 @@ import { ProfileScreenProps } from "../types/navigation";
 
 const EditDetailScreen = ({ route, navigation }: ProfileScreenProps) => {
 
-    const { title, value, key } = route.params
+    const { title, value, key, updateUserDetails } = route.params
 
     const [state, setState] = useState(value)
+    
 
     const [datePickerVisible, setDatePickerVisible] = useState(false)
+
+    const modalHeaderRight = () => {
+        return (
+            <TouchableOpacity style={{ marginRight: 10 }} onPress={() => {
+                console.log('Saving changes:', key, state);
+                updateUserDetails(key, state);
+                navigation.goBack();
+            }} >
+                <Text style={{ fontSize: 16, fontWeight: 'bold' }}>Done</Text>
+            </TouchableOpacity>
+        )
+    }
+
+   useLayoutEffect(() => {
+        navigation.setOptions({
+            headerRight: modalHeaderRight,
+        });
+   },[navigation, state])
 
     const hideDatePicker = () => {
         setDatePickerVisible(false);
@@ -48,6 +67,7 @@ const EditDetailScreen = ({ route, navigation }: ProfileScreenProps) => {
                 returnKeyType="next"
                 allowFontScaling={false}
                 key={key}
+                keyboardType={key === 'phone' ? 'phone-pad' : 'default'}
                 onChangeText={(text) => setState(text)}
                 value={state}
             />}

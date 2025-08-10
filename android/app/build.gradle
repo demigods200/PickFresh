@@ -130,6 +130,8 @@ dependencies {
     // Add Google Sign-in dependency - corrected
     implementation 'com.google.android.gms:play-services-auth:20.7.0'
 
+    implementation 'com.google.android.gms:play-services-location:21.0.1' // ✅ Latest stable
+
     if (hermesEnabled.toBoolean()) {
         implementation("com.facebook.react:hermes-android")
     } else {

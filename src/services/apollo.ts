@@ -1,17 +1,17 @@
 import { ApolloClient, ApolloLink, HttpLink, InMemoryCache, Observable } from '@apollo/client';
-import { getIdToken } from './firebase';
+import { storage } from '../storage';
 
 // API URL
-const API_URL = 'https://pickfresh-dev-303d75707aa3.herokuapp.com/graphql';
+// const API_URL = 'https://pickfresh-dev-303d75707aa3.herokuapp.com/graphql';
+const API_URL = 'https://pickfresh.ngrok.app/graphql'
 
 // Create the Apollo Client with authentication
 export const createApolloClient = () => {
   // Create an auth middleware
   const authMiddleware = new ApolloLink((operation, forward) => {
     return new Observable(observer => {
-      let handle: any;
-      Promise.resolve(getIdToken())
-        .then(token => {
+      const token = storage.getString('authToken');
+      console.log('Current auth token:', token);
           // Add the authorization to the headers
           operation.setContext({
             headers: {
@@ -19,15 +19,12 @@ export const createApolloClient = () => {
             },
           });
           
-          handle = forward(operation).subscribe({
+          const handle = forward(operation).subscribe({
             next: observer.next.bind(observer),
             error: observer.error.bind(observer),
             complete: observer.complete.bind(observer),
           });
-        })
-        .catch(error => {
-          observer.error(error);
-        });
+       
         
       // Return cleanup function
       return () => {

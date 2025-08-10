@@ -9,6 +9,7 @@ export type ApplicationStackParamList = {
     Terms: {
         id: string
     };
+    Startup: undefined;
 }
 
 export type ApplicationScreenProps = StackScreenProps<ApplicationStackParamList>
@@ -70,6 +71,7 @@ export type ProfileStackParamList = {
         title: string;
         value: string;
         key: string;
+        updateUserDetails: (key: string, value: any) => void;
     }
     Terms: {
         id: string

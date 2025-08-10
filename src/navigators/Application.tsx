@@ -3,13 +3,14 @@ import { NavigationContainer, useNavigation } from "@react-navigation/native";
 import { CardStyleInterpolators, createStackNavigator } from "@react-navigation/stack";
 import { Text, TouchableOpacity } from "react-native";
 import MIcons from 'react-native-vector-icons/MaterialCommunityIcons';
-import { AccountDetails, AddProductScreen, Browse, Conversation, CreateAccountScreen, Discover, EditDetailScreen, Favourites, ForgetPasswordScreen, LoginScreen, MessagesScreen, Notifications, OrderDetails, OrderFeedback, Orders, Payouts, PayScreen, PickPage, ProductDetailScreen, Profile, ProfileSettings, RateExperienceScreen, RegisterStore, SellerOrders, SellerProductDetails, SellerProducts, SellerProfile, StoreLogin, StoreProducts, TermsScreen } from "../screens";
+import { AccountDetails, AddProductScreen, Browse, Conversation, CreateAccountScreen, Discover, EditDetailScreen, Favourites, ForgetPasswordScreen, LoginScreen, MessagesScreen, Notifications, OrderDetails, OrderFeedback, Orders, Payouts, PayScreen, PickPage, ProductDetailScreen, Profile, ProfileSettings, RateExperienceScreen, RegisterStore, SellerOrders, SellerProductDetails, SellerProducts, SellerProfile, Startup, StoreLogin, StoreProducts, TermsScreen } from "../screens";
 import { config } from "../themes/_config";
 import { ApplicationStackParamList, BrowseStackParamList, DiscoverStackParamList, FavouritesStackParamsList, MainTabParamList, ProfileStackParamList } from "../types/navigation";
 
-import { useEffect } from "react";
+import { useEffect, useState } from "react";
 import { PermissionsAndroid, Platform } from 'react-native';
 import SellerOrderDetails from "../screens/SellerOrderDetails";
+import { storage } from "../storage";
 
 const requestLocationPermission = async () => {
     if (Platform.OS === 'android') {
@@ -96,15 +97,30 @@ const MainTabNavigator = () => {
 
 const Stack = createStackNavigator<ApplicationStackParamList>()
 const ApplicationNavigator = () => {
+
+    const [isLoading, setIsLoading] = useState(true);
+  const [hasToken, setHasToken] = useState(false);
+
+    useEffect(() => {
+        const token = storage.getString('id')
+        setHasToken(!!token)
+        setIsLoading(false);
+    },[])
+
+    if(isLoading){
+        return null
+    }
+
     return (
         <NavigationContainer>
-            <Stack.Navigator initialRouteName="LoginScreen" screenOptions={{ cardStyle: { backgroundColor: 'white' } }} >
+            <Stack.Navigator initialRouteName="Startup" screenOptions={{ cardStyle: { backgroundColor: 'white' } }} >
                 <Stack.Group screenOptions={{
                     headerShown: false,
                     headerTintColor: 'white',
                     headerStyle: { backgroundColor: config.colors.background },
 
                 }} >
+                    <Stack.Screen name="Startup" component={Startup} />
                     <Stack.Screen name="LoginScreen" component={LoginScreen} />
                     <Stack.Screen name="ResetPassword" component={ForgetPasswordScreen} options={{ title: 'Forgot Password', headerShown: true, headerBackButtonDisplayMode: 'minimal' }} />
                     <Stack.Screen name="CreateAccount" component={CreateAccountScreen} options={{ title: 'Create Account', headerShown: true, headerBackButtonDisplayMode: 'minimal' }} />
@@ -145,7 +161,7 @@ const ProfileStackNavigator = () => {
             <ProfileStack.Screen name="Payouts" component={Payouts} options={{ title: 'Payouts', headerShown: true, headerBackButtonDisplayMode: 'minimal' }} />
             <ProfileStack.Group screenOptions={{ presentation: 'modal', ...(Platform.OS === 'android' ? { cardStyleInterpolator: CardStyleInterpolators.forModalPresentationIOS } : {}) }}>
                 <ProfileStack.Screen name="AccountDetails" component={AccountDetails} options={{ title: '', headerLeft: () => modalHeaderLeft(), headerRight: modalHeaderRight, headerShown: true, headerStyle: { backgroundColor: 'white' }, headerTintColor: 'black' }} />
-                <ProfileStack.Screen name="EditDetail" component={EditDetailScreen} options={{ title: '', headerLeft: () => modalHeaderLeft(), headerRight: modalHeaderRight, headerShown: true, headerStyle: { backgroundColor: 'white' }, headerTintColor: 'black', headerTitleAlign: 'center' }} />
+                <ProfileStack.Screen name="EditDetail" component={EditDetailScreen} options={{ title: '', headerLeft: () => modalHeaderLeft(), headerShown: true, headerStyle: { backgroundColor: 'white' }, headerTintColor: 'black', headerTitleAlign: 'center' }} />
                 <ProfileStack.Screen name="Terms" component={TermsScreen} options={{ title: '', headerLeft: () => modalHeaderLeft(), headerRight: modalHeaderRight, headerShown: true, headerStyle: { backgroundColor: 'white' }, headerTintColor: 'black' }} />
                 <ProfileStack.Screen name="OrderFeedback" component={OrderFeedback} options={{ title: '', headerLeft: () => modalHeaderLeft(), headerRight: modalHeaderRight, headerShown: true, headerStyle: { backgroundColor: 'white' }, headerTintColor: 'black' }} />
                 <ProfileStack.Screen name="ProductDetails" component={ProductDetailScreen} options={{ headerLeft: () => modalHeaderLeft('Back'), title: '', headerShown: true, headerStyle: { backgroundColor: 'white' }, headerTintColor: 'black' }} />

@@ -2,6 +2,7 @@ import { FlatList, Text, TouchableOpacity, View } from "react-native";
 import MIcons from 'react-native-vector-icons/MaterialCommunityIcons';
 import { OptionItem, Spacer } from "../components/atoms";
 import functions from "../functions";
+import useUserStore from "../store/userStore";
 import { config } from "../themes/_config";
 import { ProfileApplicationStackParamList, ProfileScreenProps } from "../types/navigation";
 
@@ -29,6 +30,12 @@ const PROFILE_OPTIONS = [
 
 
 const Profile = ({ navigation }: ProfileScreenProps) => {
+
+    const { user } = useUserStore()
+
+    console.log('User in Profile:', user)
+
+
     const renderHeader = () => {
         return (
             <View style={{ height: 128, backgroundColor: config.colors.background, paddingHorizontal: 10 }}>
@@ -36,7 +43,7 @@ const Profile = ({ navigation }: ProfileScreenProps) => {
                 <View style={{ flexDirection: 'row', alignItems: 'center', flex: 1 }}>
                     <MIcons name="account-circle" size={50} />
                     <Spacer horizontal size={10} />
-                    <Text style={{ fontSize: 20, fontWeight: 'bold', color: 'white' }}>Hi, Sam Paul</Text>
+                    <Text style={{ fontSize: 20, fontWeight: 'bold', color: 'white' }}>{`Hi, ${user?.firstName || 'New User'}!`}</Text>
                     <View style={{ flex: 1, alignItems: 'flex-end' }}>
                         {/* <TouchableOpacity onPress={() => navigation.navigate('Notifications')}> */}
                               <TouchableOpacity onPress={() => functions.comingSoon()}>

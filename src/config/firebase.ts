@@ -35,6 +35,8 @@ export const initializeFirebase = async () => {
       forceCodeForRefreshToken: true, // Set to true for all platforms
       scopes: ['profile', 'email'], // Requested scopes
     });
+
+    console.log('Google Sign-In configured successfully');
     
     return true;
   } catch (error) {

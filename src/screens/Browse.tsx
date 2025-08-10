@@ -3,9 +3,10 @@ import Slider from '@react-native-community/slider';
 import { useFocusEffect } from '@react-navigation/native';
 import axios from "axios";
 import moment from 'moment';
-import { useCallback, useEffect, useState } from "react";
-import { ActivityIndicator, FlatList, Image, ImageSourcePropType, Modal, Pressable, StyleSheet, Text, TextInput, TouchableOpacity, View } from "react-native";
+import { useCallback, useEffect, useRef, useState } from "react";
+import { ActivityIndicator, Alert, FlatList, Image, ImageSourcePropType, Modal, PermissionsAndroid, Platform, Pressable, StyleSheet, Text, TextInput, TouchableOpacity, View } from "react-native";
 import DropDownPicker from "react-native-dropdown-picker";
+import Geolocation from 'react-native-geolocation-service';
 import MapView, { Marker, PROVIDER_GOOGLE } from "react-native-maps";
 import DateTimePickerModal from "react-native-modal-datetime-picker";
 import { SafeAreaView } from "react-native-safe-area-context";
@@ -75,12 +76,68 @@ const categoryOptions = [
 
 const Browse = ({ navigation }: BrowseScreenProps) => {
 
-  const { data: productsData, loading, error, refetch } = useQuery(products.GET_PRODUCTS)
+  const { data: productsData, loading, error, refetch, variables } = useQuery(products.GET_PRODUCTS, {
+    errorPolicy: 'all'
+  })
   const [browseProducts, setProducts] = useState<ProductItemType[]>([])
+
+
+  useEffect(() => {
+    const requestLocationPermission = async () => {
+      if (Platform.OS === 'android') {
+        console.log('Requesting location permission on Android');
+        const granted = await PermissionsAndroid.request(
+          PermissionsAndroid.PERMISSIONS.ACCESS_FINE_LOCATION,
+          {
+            title: 'Location Permission',
+            message: 'We need access to your location to autofill your address.',
+            buttonNeutral: 'Ask Me Later',
+            buttonNegative: 'Cancel',
+            buttonPositive: 'OK',
+          }
+        );
+
+        if (granted === PermissionsAndroid.RESULTS.GRANTED) {
+          Geolocation.getCurrentPosition(onLocationSuccess, onLocationError, {
+            enableHighAccuracy: true,
+            timeout: 15000,
+            maximumAge: 10000,
+          });
+        }
+      } else {
+        const status = await Geolocation.requestAuthorization('whenInUse');
+        if (status === 'granted') {
+          Geolocation.getCurrentPosition(onLocationSuccess, onLocationError, {
+            enableHighAccuracy: true,
+            timeout: 15000,
+            maximumAge: 10000,
+          });
+        }
+      }
+    };
+
+    const onLocationSuccess = (position) => {
+      const { latitude, longitude } = position.coords;
+      setRegion({
+        latitude,
+        longitude,
+        latitudeDelta: 0.07,
+        longitudeDelta: 0.07
+      })
+    };
+
+    const onLocationError = (error) => {
+      console.error('Geolocation error:', error);
+      Alert.alert('Error', 'Unable to get your current location.');
+    };
+
+    requestLocationPermission();
+  }, []);
+
+
 
   useEffect(() => {
     if (productsData?.products) {
-      console.log('Products data:', productsData.products);
       setProducts(productsData.products)
     }
   }, [productsData])
@@ -100,11 +157,6 @@ const Browse = ({ navigation }: BrowseScreenProps) => {
       console.log(error)
     }, [])
   );
-
-  useEffect(() => {
-    console.log('error:', error)
-  },[error])
-
 
 
   const tabs = [
@@ -141,10 +193,10 @@ const Browse = ({ navigation }: BrowseScreenProps) => {
   }
 
   const [region, setRegion] = useState({
-    latitude: 34.0522,
-    longitude: -118.2437,
-    latitudeDelta: 0.05,
-    longitudeDelta: 0.05,
+    latitude: 0,
+    longitude: 0,
+    latitudeDelta: 0.07,
+    longitudeDelta: 0.07,
   })
 
   const [activeTab, setActiveTab] = useState(tabs[0].id);
@@ -154,35 +206,45 @@ const Browse = ({ navigation }: BrowseScreenProps) => {
   const [markers, setMarkers] = useState<{ id: number; image: ImageSourcePropType; name: string; seller: string; coordinates: { latitude: any; longitude: any; } }[]>([]);
   const getAllCoordinates = async (dataArray: ProductItemType[]) => {
 
-  const markersArray: {
-    id: number;
-    image: string;
-    name: string;
-    seller: string;
-    coordinates: any;
-    details: ProductItemType
-  }[] = [];
-
-  for (let index = 0; index < dataArray.length; index++) {
-    const item = dataArray[index];
-    const address = `${item?.address?.street}, ${item.address?.city}, ${item.address?.state}, ${item.address?.zipCode}, ${item.address?.country}`;
-    const coords = await getCoordinates(address);
+    const markersArray: {
+      id: number;
+      image: string;
+      name: string;
+      seller: string;
+      coordinates: any;
+      details: ProductItemType
+    }[] = [];
 
 
-    if (coords) {
-      markersArray.push({
-        id: index,
-        image: functions.convertToUrl(item.photos[0]),
-        name: item.name,
-        seller: item.seller,
-        coordinates: coords,
-        details: item
-      });
+    for (let index = 0; index < dataArray.length; index++) {
+      const item = dataArray[index];
+      const addressParts = [
+        item?.address?.street,
+        item?.address?.city,
+        item?.address?.state,
+        item?.address?.zipCode,
+        item?.address?.country
+      ].filter(Boolean); // removes undefined/null/empty strings
+
+      const address = addressParts.join(', ');
+      // const address = `${item?.address?.street}, ${item.address?.city}, ${item.address?.state}, ${item.address?.zipCode}, ${item.address?.country}`;
+      const coords = await getCoordinates(address);
+
+
+      if (coords) {
+        markersArray.push({
+          id: index,
+          image: functions.convertToUrl(item.photos[0]),
+          name: item.name,
+          seller: item.seller,
+          coordinates: coords,
+          details: item
+        });
+      }
     }
-  }
 
-  return markersArray;
-};
+    return markersArray;
+  };
 
   const [inputs, setInputs] = useState({
     Type: '',
@@ -200,6 +262,13 @@ const Browse = ({ navigation }: BrowseScreenProps) => {
   const [endTime, setEndTime] = useState<Date | null>(null);
   const [timeMode, setTimeMode] = useState<'start' | 'end' | null>(null);
   const [isTimePickerVisible, setTimePickerVisible] = useState<boolean>(false);
+
+  const mapRef = useRef<MapView>(null);
+  useEffect(() => {
+    if (activeTab === 'map' && region.latitude !== 0 && mapRef.current) {
+      mapRef.current.animateToRegion(region, 1000);
+    }
+  }, [activeTab, region]);
 
   const handleInputChange = (key: 'Type' | 'Location', value: string) => {
     setInputs((prev) => ({ ...prev, [key]: value }));
@@ -271,10 +340,10 @@ const Browse = ({ navigation }: BrowseScreenProps) => {
 
           setMarkers(coordsList)
 
-          const region = getRegionForCoordinates(coordsList);
-          if (region) {
-            setRegion(region);
-          }
+          // const region = getRegionForCoordinates(coordsList);
+          // if (region) {
+          //   setRegion(region);
+          // }
 
         }
 
@@ -296,6 +365,10 @@ const Browse = ({ navigation }: BrowseScreenProps) => {
     setStartTime(null);
     setEndTime(null);
   }
+
+  useEffect(() => {
+    console.log('Region updated:', region);
+  }, [region])
 
 
 
@@ -340,26 +413,47 @@ const Browse = ({ navigation }: BrowseScreenProps) => {
     const filteredProducts = browseProducts.filter((product) =>
       product.name.toLowerCase().includes(query.toLowerCase())
     );
+
+    const isRegionReady = region.latitude !== 0 && region.longitude !== 0;
+    if (!isRegionReady) {
+      return (
+        <View style={{ flex: 1, justifyContent: 'center', alignItems: 'center' }}>
+          <ActivityIndicator size="large" color={config.colors.background} />
+        </View>
+      );
+    }
+
+    console.log('region: ', JSON.stringify(markers))
     return filteredProducts.length === 0 ? (
       <NoMatches />
     ) : (
       <MapView
-      provider= {PROVIDER_GOOGLE}
+        provider={PROVIDER_GOOGLE}
         style={styles.map}
-        //specify our coordinates.
-        initialRegion={region}
+        region={region}
         zoomControlEnabled={true}
         zoomEnabled={true}
+        ref={mapRef}
       >
 
+        <Marker
+          coordinate={{
+            latitude: region.latitude,
+            longitude: region.longitude
+          }}
+          title="You are here"
+          pinColor="red" // optional: makes it visually distinct
+          style={{ width: 20, height: 20 }} // hide the default marker
+        />
+
         {markers.map((item, index) => {
-          console.log('Rendering marker for item:', item);
           return (
             <Marker
               key={index}
               coordinate={{ latitude: item.coordinates.latitude, longitude: item.coordinates.longitude }}
-              onPress={() => { 
-                navigation.navigate('ProductDetails', { item: item.details }) }}
+              onPress={() => {
+                navigation.navigate('ProductDetails', { item: item.details })
+              }}
             >
               <CustomMarker image={item.image} />
 
@@ -436,7 +530,14 @@ const Browse = ({ navigation }: BrowseScreenProps) => {
             })}
           </View>
           <Spacer size={20} />
-          {activeTab === 'map' ? renderMap() : renderList()}
+          <View style={{ flex: 1 }}>
+            <View style={{ display: activeTab === 'map' ? 'flex' : 'none', flex: 1 }}>
+              {renderMap()}
+            </View>
+            <View style={{ display: activeTab === 'list' ? 'flex' : 'none', flex: 1 }}>
+              {renderList()}
+            </View>
+          </View>
         </>}
 
       <Modal visible={filterVisible} transparent animationType="slide" onRequestClose={() => setFilterVisible(false)}>

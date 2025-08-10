@@ -35,27 +35,39 @@ export const signUpWithEmailAndPassword = async (email: string, password: string
 export const signInWithGoogle = async () => {
   try {
     // Check if device supports Google Play Services
-    await GoogleSignin.hasPlayServices({ showPlayServicesUpdateDialog: true });
-    
+    // await GoogleSignin.hasPlayServices({ showPlayServicesUpdateDialog: true });
+    console.log('Checking Google Play Services availability...');
     try {
       // Sign in with Google
-      await GoogleSignin.signIn();
-
-      console.log('Google signin success');
-      
-      // Get tokens
-      const { idToken } = await GoogleSignin.getTokens();
-      
-      if (!idToken) {
-        throw new Error('Failed to get ID token from Google Sign In');
+      console.log('Attempting Google sign-in...');
+      try{
+        console.log('Google Signin Configured:', GoogleSignin.getCurrentUser());
+       const userInfo = await GoogleSignin.signIn()
+       console.log('Google sign-in success!!:', userInfo);
+      } catch (error) {
+        console.log('Google sign-in error:::', error);
       }
+
+      // console.log('Google signin success');
       
-      // Create a Google credential with the token
-      const googleCredential = auth.GoogleAuthProvider.credential(idToken);
+      // // Get tokens
+      // const { idToken } = await GoogleSignin.getTokens();
+
+      // console.log('Google ID Token:', idToken);
       
-      // Sign in with the credential
-      const userCredential = await auth().signInWithCredential(googleCredential);
-      return userCredential.user;
+      // if (!idToken) {
+      //   throw new Error('Failed to get ID token from Google Sign In');
+      // }
+      
+      // // Create a Google credential with the token
+      // const googleCredential = auth.GoogleAuthProvider.credential(idToken);
+
+      // console.log('Google credential created:', googleCredential);
+      
+      // // Sign in with the credential
+      // const userCredential = await auth().signInWithCredential(googleCredential);
+      // console.log('User signed in with Google:', userCredential.user);
+      // return userCredential.user;
     } catch (error: any) {
       // Handle specific Google Sign-In errors
       if (error.code === statusCodes.SIGN_IN_CANCELLED) {
@@ -83,7 +95,35 @@ export const signInWithGoogle = async () => {
 
 // Sign up with Google (same as sign-in for Google, as it handles both operations)
 export const signUpWithGoogle = async () => {
-  return signInWithGoogle();
+
+  try{
+    await GoogleSignin.hasPlayServices({ showPlayServicesUpdateDialog: true });
+    console.log('Google Play Services are available, proceeding with sign-up...');
+    try{
+      await GoogleSignin.signIn();
+  
+      const { idToken } = await GoogleSignin.getTokens();
+
+      if(!idToken) {
+        throw new Error('Failed to get ID token from Google Sign In');
+      }
+
+      const googleCredential = auth.GoogleAuthProvider.credential(idToken);
+      const userCredential = await auth().signInWithCredential(googleCredential);
+
+      const token = await userCredential.user.getIdToken();
+      
+      return token;
+     
+    }catch (error) {
+      console.log('Google sign-up error!!!:', error);
+      throw error;
+    }
+  }catch (error) {
+    console.log('Google Sign-in hasplayServices:', error);
+    throw new Error('Google sign-up failed: hasPlayedServices error');
+  }
+ 
 };
 
 // Get current user's ID token

@@ -1,3 +1,4 @@
+import { useMutation } from "@apollo/client";
 import React, { useState } from "react";
 import {
 	ActivityIndicator,
@@ -11,8 +12,10 @@ import {
 	View,
 } from "react-native";
 import { TextInput } from "react-native-paper";
+import user from "../api/gaphql/mutations/user";
 import { Button, Spacer } from "../components/atoms";
-import { signInWithGoogle } from "../services/firebase";
+import { signUpWithGoogle } from "../services/firebase";
+import { storage } from "../storage";
 import { config } from "../themes/_config";
 import { ApplicationScreenProps } from "../types/navigation";
 
@@ -23,6 +26,12 @@ const LoginScreen = ({ navigation }: ApplicationScreenProps) => {
 		password: "",
 	});
 	const [isGoogleLoading, setIsGoogleLoading] = useState(false);
+	const [isLoggingIn, setIsLoggingIn] = useState(false);
+	
+	const [signInByEmailAndPassword] = useMutation(user.SIGN_IN_BY_EMAIL_PASSWORD)
+	const [signInWithFirebase] = useMutation(user.SIGN_IN_WITH_FIREBASE);
+	const [validateToken] = useMutation(user.VALIDATE_TOKEN)
+	
 
 	const handleCheckEmail = (email: string) => {
 		const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
@@ -32,9 +41,35 @@ const LoginScreen = ({ navigation }: ApplicationScreenProps) => {
 	const handleGoogleSignIn = async () => {
 		setIsGoogleLoading(true);
 		try {
-			const user = await signInWithGoogle();
-			console.log('Google login success: ', user);
-			navigation.navigate('Main');
+			const user = await signUpWithGoogle();
+
+			const res = await signInWithFirebase({
+				variables: {
+					idToken: user
+				}
+			})
+
+			if(res.data.signInWithFirebase.auth.token){
+				console.log("Firebase sign-in success: ", res.data.signInWithFirebase.auth.token);
+				try{
+					const validationRes = await validateToken({
+						variables: {
+							input: {
+								token: res.data.signInWithFirebase.auth.token
+							}
+						}
+					})
+					if(validationRes.data){
+						console.log("Token validation success: ", validationRes.data.validateToken);
+						storage.set('id', validationRes.data.validateToken.id);
+						navigation.navigate('Startup');
+					}
+				}catch(error){
+					console.log("Token validation error: ", JSON.stringify(error));
+				}
+
+			}
+			// navigation.navigate('Main');
 		} catch (error: any) {
 			Alert.alert("Google Sign-in Error", error.message || "Google sign-in failed");
 		} finally {
@@ -53,6 +88,68 @@ const LoginScreen = ({ navigation }: ApplicationScreenProps) => {
 			</View>
 		);
 	};
+
+	const handleLogIn = async () => {
+		if (!handleCheckEmail(state.email)) {
+			Alert.alert("Invalid Email", "Please enter a valid email address.");
+			return;
+		}
+		if (state.password.length < 6) {
+			Alert.alert("Invalid Password", "Password must be at least 6 characters long.");
+			return;
+		}
+
+		setIsLoggingIn(true);
+
+		try{
+			const loginResponse = await signInByEmailAndPassword({
+				variables:{
+					email: state.email,
+					password: state.password
+				}
+			})
+
+			console.log("Login response: ", loginResponse);
+
+			if(!loginResponse.data){
+				Alert.alert("Login Error", "Failed to log in. Please check your credentials.");
+				return;
+			}else{
+				// storage.set('authToken', loginResponse.data.signInByEmailAndPassword.auth.token);
+				if(loginResponse.data.signInByEmailAndPassword.auth.token){
+					storage.set('authToken', loginResponse.data.signInByEmailAndPassword.auth.token);
+
+					try{
+						const validationRes = await validateToken({
+							variables: {
+								input: {
+									token: loginResponse.data.signInByEmailAndPassword.auth.token
+								}
+							}
+						})
+
+						if(validationRes.data.validateToken.id){
+							storage.set('id', validationRes.data.validateToken.id);
+							console.log("Token validation success: ", validationRes.data.validateToken);
+							navigation.navigate('Startup');
+						}
+
+						console.log("Token validation response: ", validationRes.data);
+					}catch(error){
+						Alert.alert("Token Validation Error", "Failed to validate token.");
+						console.log("Token validation error: ", JSON.stringify(error));
+					}
+				}
+
+			}
+		}catch (error) {
+			console.log("Login error: ", error);
+			Alert.alert("Login Error", "Failed to log in");
+			return;
+		}finally {
+			setIsLoggingIn(false);
+		}
+	}
 
 	return (
 		<SafeAreaView style={styles.loginContainer}>
@@ -84,14 +181,14 @@ const LoginScreen = ({ navigation }: ApplicationScreenProps) => {
 					onChangeText={(text) => setState(prevState => ({...prevState, password: text }) )}
 				/>
 				<Spacer size={10} />
-				<TouchableOpacity style={styles.forgotPassword} onPress={() => navigation.navigate('ResetPassword')}>
+				{/* <TouchableOpacity style={styles.forgotPassword} onPress={() => navigation.navigate('ResetPassword')}>
 					<Text style={{ color: "white" }}>Forgot Password?</Text>
-				</TouchableOpacity>
+				</TouchableOpacity> */}
 				<Spacer size={40} />
-				<Button title="Log In" onPress={() =>{ 
-					console.log('Login pressed: ', state)
-					navigation.navigate('Main')
-					}} mode="green" />
+				<Button title={isLoggingIn ? "Logging In..." : "Log In"} onPress={() =>{ 
+					handleLogIn();
+					}} mode="green"
+					disabled={isLoggingIn} />
 				<Spacer />
 				<View style={styles.otherOptions}>
 					<View
@@ -138,7 +235,7 @@ const LoginScreen = ({ navigation }: ApplicationScreenProps) => {
 					</View>
 				</TouchableOpacity>
 				<Spacer />
-				<TouchableOpacity style={styles.otherButtons}>
+				{/* <TouchableOpacity style={styles.otherButtons}>
 					<View style={{ flexDirection: "row" }}>
 						<Image
 							source={require("../images/apple-logo.png")}
@@ -149,7 +246,7 @@ const LoginScreen = ({ navigation }: ApplicationScreenProps) => {
 							Continue with Apple
 						</Text>
 					</View>
-				</TouchableOpacity>
+				</TouchableOpacity> */}
 			</View>
 			<View style={styles.createAccount}>
 				<TouchableOpacity onPress={() => navigation.navigate('CreateAccount')}>

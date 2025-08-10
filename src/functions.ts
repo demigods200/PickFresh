@@ -27,7 +27,6 @@ function getPickupWeekdays(repeatType: string, startDateStr: string, customDates
     case "Every Other Day":
        for (let i = 0; weekdaysSet.size < 5; i += 2) {
       const pickupDay = momentDate.clone().add(i, 'days').format('ddd');
-      console.log('pickupDay: ', pickupDay)
       weekdaysSet.add(pickupDay);
     }
       break;

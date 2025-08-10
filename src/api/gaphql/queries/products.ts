@@ -12,7 +12,7 @@ query GetAllProducts {
       city
       state
       country
-      zipCode
+      zipcode
     }
     price
     quantity

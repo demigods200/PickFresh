@@ -3,8 +3,10 @@ import { useEffect, useState } from "react";
 import { FlatList, Image, Text, TextInput, TouchableOpacity, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import MIcons from 'react-native-vector-icons/MaterialCommunityIcons';
-import products from "../api/gaphql/queries/products";
+import user from "../api/gaphql/queries/user";
 import { NoMatches, Spacer } from "../components/atoms";
+import { storage } from "../storage";
+import useUserStore from "../store/userStore";
 import { DiscoverScreenProps } from "../types/navigation";
 
 
@@ -72,12 +74,29 @@ const seasonalFruitsFiltered = {
 
 const Discover = ({ navigation }: DiscoverScreenProps) => {
 
-    // const {data: resData , loading, error} = useQuery(products.GET_PRODUCTS)
+    const {setUser} = useUserStore();
+    const userId = storage.getString('id')
 
-    // console.log('USER DATA: ', resData, error, isAuthenticated())
+    const {data: userProfile} = useQuery(user.GET_USER_PROFILE, {
+        variables: {
+            input: {
+                id: userId
+            }
+        }
+    })
 
-    const {data: productData, loading, error} = useQuery(products.GET_PRODUCTS) 
-    const {data: product, loading: productLoading, error: productError} = useQuery(products.GET_PRODUCT, {variables: {id: "4cb58a5e-09a0-49dd-b01e-9d228564430f"}})
+    useEffect(() => {
+      setUser({
+        id: userProfile?.user.id,
+        email: userProfile?.user.email,
+        firstName: userProfile?.user.firstName,
+        lastName: userProfile?.user.lastName,
+        phoneNumber: userProfile?.user.phoneNumber,
+        address: userProfile?.user.address
+      })
+    },[userProfile])
+
+    console.log('USER PROFILE: ', userProfile)
 
     const currentMonth = new Date().toLocaleString('default', { month: 'long' });
     
@@ -175,7 +194,6 @@ const Discover = ({ navigation }: DiscoverScreenProps) => {
     }
 
     const renderCard = ({ item }: { item: string }) => {
-      console.log('ITEM: ', item)
         const defaultImage = require('../images/default.png')
         const image = images[item.toLocaleLowerCase() as keyof typeof images] || defaultImage
         return (
