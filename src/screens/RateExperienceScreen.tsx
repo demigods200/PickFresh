@@ -2,8 +2,9 @@ import { useState } from "react";
 import { SafeAreaView, StyleSheet, Text, TextInput, TouchableOpacity, View } from "react-native";
 import MIcons from 'react-native-vector-icons/MaterialCommunityIcons';
 import { config } from "../themes/_config";
+import { ProfileScreenProps } from "../types/navigation";
 
-const RateExperienceScreen = ({navigation}) => {
+const RateExperienceScreen = ({ navigation }: ProfileScreenProps) => {
 
     const [rating, setRating] = useState(0);
     const [comment, setComment] = useState('');
@@ -38,7 +39,7 @@ const RateExperienceScreen = ({navigation}) => {
                 onChangeText={setComment}
             />
 
-            <TouchableOpacity style={styles.button} onPress={() => navigation.popToTop()}>
+            <TouchableOpacity style={styles.button} onPress={() => navigation.navigate('Orders')}>
                 <Text style={styles.buttonText}>Continue</Text>
             </TouchableOpacity>
 

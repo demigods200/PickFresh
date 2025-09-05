@@ -1,52 +1,78 @@
 import { gql } from "@apollo/client";
 
-const CREATE_PRODUCT = gql `
-mutation CreateProduct($images: Upload!) {
-  createProduct(input: {
-    name: "Test Lemon",
-    category: "fruit",
-    subCategory: "Citrus",
-    type: "Lemon",
-    variety: "Eureka",
-    description: "Fresh Eureka Lemons",
-    price: 2.99,
-    quantity: 10,
-    unit: "kg",
-    size: "medium",
-    bagsAvailable: 5,
-    seller: "seller123",
-    address: {
-      street: "123 Orchard Rd",
-      city: "Modesto",
-      state: "CA",
-      country: "USA",
-      zipCode: "95350"
-    },
-    pickupSchedule: {
-      date: "2025-07-01",
-      startTime: "08:00",
-      endTime: "17:00",
-      repeat: "weekly"
-    },
-    photos: images
-  }) {
-    id
-    name
-    imageUrls
-  }
-}`
-
-export const CREATE_PRODUCT_2 = gql`
+export const CREATE_PRODUCT = gql`
   mutation CreateProduct($input: CreateProductInput!) {
     createProduct(input: $input) {
       id
       name
-      imageUrls
+      photos
+      category
+      subCategory
+      type
+      variety
+      description
+      price
+      quantity
+      unit
+      size
+      bagsAvailable
+      address {
+        street
+        city
+        state
+        country
+        zipcode
+      }
+      pickupSchedule {
+        date
+        startTime
+        endTime
+        repeat
+      }
+      createdAt
+      updatedAt
     }
   }
 `;
 
+export const UPDATE_PRODUCT = gql`
+  mutation UpdateProduct($id: String!, $input: UpdateProductInput!) {
+    updateProduct(id: $id, input: $input) {
+      id
+      name
+      photos
+      category
+      subCategory
+      type
+      variety
+      description
+      price
+      quantity
+      unit
+      size
+      bagsAvailable
+      address {
+        street
+        city
+        state
+        country
+        zipcode
+      }
+      pickupSchedule {
+        date
+        startTime
+        endTime
+        repeat
+      }
+      createdAt
+      updatedAt
+    }
+  }
+`;
+
+
+
 export default {
     CREATE_PRODUCT,
-    CREATE_PRODUCT_2
+    UPDATE_PRODUCT
 }

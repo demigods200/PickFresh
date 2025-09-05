@@ -1,56 +1,97 @@
-import { useFocusEffect } from "@react-navigation/native";
-import { useState } from "react";
-import { ImageSourcePropType, StyleSheet, TextInput, TouchableOpacity, View } from "react-native";
+import { useQuery } from '@apollo/client';
+import { useEffect, useState } from "react";
+import { FlatList, StyleSheet, Text, TextInput, TouchableOpacity, View } from "react-native";
 import MIcons from 'react-native-vector-icons/MaterialCommunityIcons';
-import { ProductItem } from "../components/atoms";
-import { ComingSoon } from "../components/molecules";
-import { storage } from "../storage";
+import products from '../api/gaphql/queries/products';
+import { mockProducts } from "../api/mockData";
+import { NoMatches, ProductItem, Spacer } from "../components/atoms";
+import useFavoriteStore from "../store/favoriteStore";
 import { FavouritesScreenProps } from "../types/navigation";
 
-type ProductType = {
+type ProductItemType = {
+    __typename?: string;
+    address: {
+        street: string;
+        city: string;
+        state: string;
+        zipCode: string;
+        country: string;
+    } | null;
+    bagsAvailable: number;
+    category: string;
+    createdAt: string;
+    description: string;
+    id: string;
     name: string;
-    type: string;
-    address: string;
-    numberOfRates: number;
-    rating: number;
+    photos: any | null;
+    pickupSchedule: {
+        __typename: string;
+        date: string;
+        endTime: string;
+        startTime: string;
+        repeat: string
+    } | null
+    price: number;
     quantity: number;
     seller: string;
     size: string;
+    subCategory: string;
+    type: string;
     unit: string;
-    price: number;
-    image: ImageSourcePropType | null;
-    isFavorite: boolean;
+    updatedAt: string;
+    variety: string;
 }
-
-const mockData: ProductType[] = [
-    {
-        name: 'Navel Orange',
-        price: 5.99,
-        quantity: 5,
-        unit: 'pcs',
-        image: require('../images/fruits/navel.jpg'),
-        address: 'Florida',
-        rating: 2.5,
-        size: 'Small',
-        seller: 'Fresh Fruits Co.',
-        isFavorite: true,
-        type: 'oranges',
-        numberOfRates: 30
-    }
-]
 
 const Favourites = ({ navigation }: FavouritesScreenProps) => {
 
     const [query, setQuery] = useState('');
-    const [data, setData] = useState([]);
-    const isFocused = navigation.isFocused()
+    const [favoriteProducts, setFavoriteProducts] = useState<ProductItemType[]>([]);
+    const { favoriteProductIds, loadFavorites } = useFavoriteStore();
     
-    useFocusEffect(() => {
-        const favs = JSON.stringify(storage.getString('favorites') || '[]');
-        console.log('FAVS SCREEN FOCUSED: ', favs)
-        setData(JSON.parse(favs))
-        console.log('FAVS: ', favs)
-    })
+    // Backend API integration with fallback to mock data
+    const { data: productsData, loading, error } = useQuery(products.GET_PRODUCTS, {
+      errorPolicy: 'all',
+      onError: (error) => {
+        console.warn('Favourites: Backend query failed, falling back to mock data:', error);
+      }
+    });
+    
+    // Fallback to mock data if backend fails or no data
+    const fallbackData = { products: mockProducts };
+    const actualProductsData = productsData || fallbackData;
+    const actualLoading = loading;
+    const actualError = error;
+    
+    // Log data source for debugging
+    useEffect(() => {
+        if (productsData) {
+            console.log('✅ Favourites: Using backend data, products count:', productsData.products?.length);
+        } else {
+            console.log('⚠️ Favourites: Backend data not available, using mock data, products count:', mockProducts.length);
+        }
+    }, [productsData]);
+    
+    // Load favorites when component mounts
+    useEffect(() => {
+        loadFavorites();
+    }, []);
+
+    // Update favorite products when favoriteProductIds changes
+    useEffect(() => {
+        const getFavoriteProducts = () => {
+                if (!actualProductsData?.products) return;
+    
+    const allProducts = actualProductsData.products;
+            const favoriteProducts = allProducts.filter((product: ProductItemType) => {
+                const productId = `${product.name}_${product.seller}_${product.type}`;
+                return favoriteProductIds.includes(productId);
+            });
+            
+            setFavoriteProducts(favoriteProducts);
+        };
+        
+        getFavoriteProducts();
+    }, [favoriteProductIds]); // Remove productsData from dependencies
 
     const renderSearch = () => {
         return (
@@ -73,26 +114,61 @@ const Favourites = ({ navigation }: FavouritesScreenProps) => {
             </View>
         )
     }
-    const renderItem = ({ item }: { item: ProductType }) => {
+    const renderItem = ({ item }: { item: ProductItemType }) => {
+        const productId = `${item.name}_${item.seller}_${item.type}`;
         return (
-            <ProductItem type={item.type} numberOfRates={item.numberOfRates} image={null} location={item.address} onPress={() => navigation.navigate('ProductDetails', { id: item.name })} price={item.price} quantity={item.quantity} rating={item.rating} seller={item.seller} size={item.size} title={item.name} unit={item.unit} favorite={item.isFavorite} />
+            <ProductItem 
+                type={item.type} 
+                numberOfRates={0} 
+                image={item.photos} 
+                location={item.address}
+                onPress={() => navigation.navigate('ProductDetails', { 
+                    item: item,
+                    isSeller: false
+                })} 
+                price={item.price} 
+                quantity={item.quantity} 
+                rating={0} 
+                seller={item.seller} 
+                size={item.size} 
+                title={item.name} 
+                unit={item.unit} 
+                favorite={true}
+                productId={productId}
+                variety={item.variety}
+            />
         )
     }
 
+    // Filter products based on search query
+    const filteredProducts = favoriteProducts.filter(product =>
+        product.name.toLowerCase().includes(query.toLowerCase()) ||
+        product.seller.toLowerCase().includes(query.toLowerCase()) ||
+        product.type.toLowerCase().includes(query.toLowerCase())
+    );
+
     return (
-        // <View style={styles.container}>
-        //     <View style={{ flexDirection: 'row', alignItems: 'center' }}>
-        //         {renderSearch()}
-        //     </View>
-        //     <Spacer />
-        //     {data.length === 0 ? <NoMatches /> : <FlatList
-        //         data={data}
-        //         renderItem={renderItem}
-        //         keyExtractor={(item) => item.name}
-        //         showsVerticalScrollIndicator={false}
-        //         contentContainerStyle={{ paddingBottom: 20 }} />}
-        // </View>
-        <ComingSoon/>
+        <View style={styles.container}>
+            <View style={{ flexDirection: 'row', alignItems: 'center' }}>
+                {renderSearch()}
+            </View>
+            <Spacer />
+            {loading ? (
+                <View style={{ flex: 1, justifyContent: 'center', alignItems: 'center' }}>
+                    <Text>Loading favorites...</Text>
+                </View>
+            ) : filteredProducts.length === 0 ? (
+                <NoMatches />
+            ) : (
+                <FlatList
+                    data={filteredProducts}
+                    renderItem={renderItem}
+                    keyExtractor={(item) => `${item.name}_${item.seller}_${item.type}`}
+                    showsVerticalScrollIndicator={false}
+                    contentContainerStyle={{ paddingBottom: 20 }}
+                />
+            )}
+        </View>
     )
 }
 

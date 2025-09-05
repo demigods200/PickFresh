@@ -4,10 +4,9 @@ import { ActivityIndicator, Alert, FlatList, Image, StyleSheet, Text, TouchableO
 import DateTimePickerModal from "react-native-modal-datetime-picker";
 import { TextInput } from "react-native-paper";
 import MIcons from 'react-native-vector-icons/MaterialCommunityIcons';
-import user from "../api/gaphql/mutations/user";
+import userMutations from "../api/gaphql/mutations/user";
 import { Button, Spacer } from "../components/atoms";
 import { signUpWithGoogle } from "../services/firebase";
-import { storage } from "../storage";
 import { config } from "../themes/_config";
 import { ApplicationScreenProps } from "../types/navigation";
 
@@ -101,9 +100,8 @@ const CreateAccountScreen = ({ navigation }: ApplicationScreenProps) => {
 		setDatePickerVisible(false);
 	};
 
-	const [registerUser] = useMutation(user.REGISTER_USER)
-	const [signInWithFirebase] = useMutation(user.SIGN_IN_WITH_FIREBASE);
-	const [validateToken] = useMutation(user.VALIDATE_TOKEN)
+	const [registerUser] = useMutation(userMutations.REGISTER_USER)
+	const [signInWithFirebase] = useMutation(userMutations.SIGN_IN_WITH_FIREBASE);
 
 	function isValidEmail(email: string) {
 		const regex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
@@ -222,31 +220,7 @@ const CreateAccountScreen = ({ navigation }: ApplicationScreenProps) => {
 
 		setIsLoading(true);
 		try {
-			// const res = await registerUser({
-			// 	variables: {
-			// 		input: {
-			// 			addressInfo: {
-			// 				city: state.city,
-			// 				country: state.country,
-			// 				state: state.state,
-			// 				street: state.street,
-			// 				zipCode: state.zipCode
-			// 			},
-			// 			contactInfo: {
-			// 				email: state.email,
-			// 				phoneNumber: state.contact_number
-			// 			},
-			// 			password: state.password,
-			// 			userInfo: {
-			// 				dateOfBirth: state.dob,
-			// 				firstName: state.first_name,
-			// 				gender: state.gender,
-			// 				lastName: state.last_name,
-			// 			}
-			// 		}
-			// 	}
-			// })
-
+			// Real Firebase + Backend registration
 			const user = await registerUser({
 				variables: {
 					input: {
@@ -255,35 +229,32 @@ const CreateAccountScreen = ({ navigation }: ApplicationScreenProps) => {
 					}
 				}
 			});
-			console.log('Google sign-up response: ', JSON.stringify(user));
+			// Registration response received
 
-			if (user.errors) {
-				console.log(user)
-				Alert.alert("Error", user.errors[0].message || "Failed to create account");
-				return;
-			} else {
-
-				try{
-					const validationRes = await validateToken({
-						variables: {
-							input: {
-								token: user.data.registerUser.auth.token
-							}
-						}
-					})
-
-					console.log("Token validation success: ", validationRes.data.validateToken);
-					if(validationRes.data.validateToken.id){
-						storage.set('id', validationRes.data.validateToken.id);
-						navigation.navigate('Main');
-					}
-				}catch{
-					Alert.alert("Token Validation Error", "Failed to validate token.");
-				}
+			if (user.data?.registerUser) {
+				console.log('=== REGISTRATION SUCCESS DETAILS ===');
+				console.log('Auth object:', user.data.registerUser.auth);
+				console.log('User object:', user.data.registerUser.user);
 				
+				console.log('✅ Registration successful - user ID will be stored after login');
+				
+				// Registration successful - redirect to login page
+				Alert.alert(
+					"Account Created Successfully!", 
+					"Your account has been created. Please log in with your email and password.",
+					[
+						{
+							text: "OK",
+							onPress: () => navigation.navigate('LoginScreen')
+						}
+					]
+				);
+			} else {
+				console.log('❌ NO REGISTRATION DATA IN RESPONSE');
+				console.log('Response structure:', Object.keys(user.data || {}));
 			}
 		} catch (error: any) {
-			Alert.alert("Error2", error.message || "Failed to create account");
+			Alert.alert("Error", error.message || "Failed to create account");
 		} finally {
 			setIsLoading(false);
 		}
@@ -306,23 +277,9 @@ const CreateAccountScreen = ({ navigation }: ApplicationScreenProps) => {
 			})
 
 			if (res.data.signInWithFirebase.auth.token) {
-				console.log("Firebase sign-in success: ", res.data.signInWithFirebase.auth.token);
-				try {
-					const validationRes = await validateToken({
-						variables: {
-							input: {
-								token: res.data.signInWithFirebase.auth.token
-							}
-						}
-					})
-					if (validationRes.data) {
-						console.log("Token validation success: ", validationRes.data.validateToken);
-						storage.set('id', validationRes.data.validateToken.id);
-						navigation.navigate('Main');
-					}
-				} catch (error) {
-					console.log("Token validation error: ", JSON.stringify(error));
-				}
+				// Firebase sign-up successful - user ID will be stored after signin
+				console.log('✅ Google sign-up successful - user ID will be stored after signin');
+				navigation.navigate('Main');
 			}
 
 			console.log('Google sign-up response----: ', JSON.stringify(res));

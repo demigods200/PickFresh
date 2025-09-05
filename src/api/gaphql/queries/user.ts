@@ -1,22 +1,42 @@
 import { gql } from "@apollo/client";
 
 const GET_USER_PROFILE = gql`
-query GetUserProfile($input: UserQueryInput!) {
-  user(input: $input) {
-    id
-    email
-    firstName
-    lastName
-    phoneNumber
+query Profile {
+  profile {
     address {
-      street
       city
-      state
       country
-      zipcode
+      state
+      street
+      zipCode
+    }
+    contact {
+      email
+      phoneNumber
+    }
+    id
+    info {
+      dateOfBirth
+      firstName
+      gender
+      lastName
+      middleName
+      suffix
     }
   }
 }
-`
+`;
 
-export default {  GET_USER_PROFILE };
+const GET_USER_BY_ID = gql`
+query User($input: UserQueryInput!) {
+  user(input: $input) {
+    lastName
+    firstName
+  }
+}
+`;
+
+export default {
+  GET_USER_PROFILE,
+  GET_USER_BY_ID
+};

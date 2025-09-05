@@ -3,6 +3,18 @@ import { Alert } from "react-native";
 
 const convertToUrl = (filePath: string): string => {
   const cleanPath = filePath.trim().replace(/^["']|["']$/g, '');
+  
+  // If it's the default product image, return a placeholder
+  if (cleanPath === 'default-product-image') {
+    return 'https://via.placeholder.com/300x200?text=Product+Image';
+  }
+  
+  // If it's already a valid URL, return as is
+  if (cleanPath.startsWith('http://') || cleanPath.startsWith('https://')) {
+    return cleanPath;
+  }
+  
+  // Only convert server file paths to full URLs
   const parts = cleanPath.split(/[/\\]+/);
   return `https://pickfresh.ngrok.app/uploads/${parts[parts.length - 1]}`;
 };

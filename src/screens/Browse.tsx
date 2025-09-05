@@ -144,7 +144,7 @@ const Browse = ({ navigation }: BrowseScreenProps) => {
 
   useFocusEffect(
     useCallback(() => {
-      console.log('REFETCHING PRODUCTS')
+      
       const refreshData = async () => {
         const result = await refetch();
         if (result.data?.products) {
@@ -154,7 +154,7 @@ const Browse = ({ navigation }: BrowseScreenProps) => {
         }
       };
       refreshData();
-      console.log(error)
+      
     }, [])
   );
 
@@ -367,7 +367,7 @@ const Browse = ({ navigation }: BrowseScreenProps) => {
   }
 
   useEffect(() => {
-    console.log('Region updated:', region);
+    
   }, [region])
 
 
@@ -423,7 +423,7 @@ const Browse = ({ navigation }: BrowseScreenProps) => {
       );
     }
 
-    console.log('region: ', JSON.stringify(markers))
+    
     return filteredProducts.length === 0 ? (
       <NoMatches />
     ) : (

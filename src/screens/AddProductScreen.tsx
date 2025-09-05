@@ -7,45 +7,132 @@ import { GooglePlacesAutocomplete } from 'react-native-google-places-autocomplet
 import { launchImageLibrary } from 'react-native-image-picker';
 import DateTimePickerModal from "react-native-modal-datetime-picker";
 import MIcons from 'react-native-vector-icons/MaterialCommunityIcons';
-import { Button, Spacer } from '../components/atoms';
+import { Button, CustomAlert, Spacer } from '../components/atoms';
+import useProductStore from '../store/productStore';
+import useUserStore from '../store/userStore';
 import { config } from '../themes/_config';
 import { ProfileScreenProps } from '../types/navigation';
+import { getUserId } from '../utils/userStorage';
 
 const subCategories = [
-    { label: 'Citrus (Lemon, Oranges, Limes, and more)', value: 'citrus' },
-    { label: 'Pome (Apples, Pears, Quinces)', value: 'pome' },
-    { label: 'Stone (Peaches, Nectarines, Plums, and more)', value: 'stone' },
-    { label: 'Tropical and Subtropical (Avocados, Mangoes, Papayas, and more)', value: 'tropical' }
+    { label: '🍊 Citrus', value: 'citrus' },
+    { label: '🍏 Apples & Pears', value: 'apples_pears' },
+    { label: '🍑 Stone Fruits', value: 'stone_fruits' },
+    { label: '🍇 Grapes & Vines', value: 'grapes_vines' },
+    { label: '🍌 Tropicals & Exotics', value: 'tropicals_exotics' },
+    { label: '🍉 Melons', value: 'melons' },
+    { label: '🍓 Berries', value: 'berries' },
+    { label: '🥭 Figs & Unusual', value: 'figs_unusual' },
+    { label: '🥥 Nuts & Seeds', value: 'nuts_seeds' },
+    { label: '🥑 Avocados & Staples', value: 'avocados_staples' },
+    { label: '🌵 Desert & Specialty', value: 'desert_specialty' },
+    { label: '🍂 Miscellaneous & Rare', value: 'miscellaneous_rare' }
 ];
 
 const typeOptions = {
     citrus: [
-        { label: 'Lemons', value: 'lemons' },
         { label: 'Oranges', value: 'oranges' },
-        { label: 'Limes', value: 'limes' },
-        { label: 'Oranges', value: 'oranges' },
-        { label: 'Grapefruits', value: 'grapefruits' },
         { label: 'Mandarins', value: 'mandarins' },
-        { label: 'Tangelos', value: 'tangelos' },
-        { label: 'Kumquats', value: 'kumquats' },
+        { label: 'Lemons', value: 'lemons' },
+        { label: 'Limes', value: 'limes' },
+        { label: 'Grapefruit', value: 'grapefruit' },
+        { label: 'Pomelo', value: 'pomelo' }
     ],
-    pome: [
+    apples_pears: [
         { label: 'Apples', value: 'apples' },
-        { label: 'Pears', value: 'pears' },
-        { label: 'Quinces', value: 'quinces' },
+        { label: 'Pears', value: 'pears' }
     ],
-    stone: [
+    stone_fruits: [
         { label: 'Peaches', value: 'peaches' },
         { label: 'Nectarines', value: 'nectarines' },
-        { label: 'Plums', value: 'plums' },
         { label: 'Apricots', value: 'apricots' },
-        { label: 'Cherries', value: 'cherries' },
+        { label: 'Plums', value: 'plums' },
+        { label: 'Pluots / Plumcots', value: 'pluots_plumcots' },
+        { label: 'Cherries', value: 'cherries' }
     ],
-    tropical: [
-        { label: 'Avocados', value: 'avocados' },
-        { label: 'Mangoes', value: 'mangoes' },
-        { label: 'Papayas', value: 'papayas' },
+    grapes_vines: [
+        { label: 'Grapes', value: 'grapes' },
+        { label: 'Passionfruit', value: 'passionfruit' },
+        { label: 'Kiwi', value: 'kiwi' }
+    ],
+    tropicals_exotics: [
         { label: 'Bananas', value: 'bananas' },
+        { label: 'Plantains', value: 'plantains' },
+        { label: 'Mangoes', value: 'mangoes' },
+        { label: 'Papaya', value: 'papaya' },
+        { label: 'Pineapple', value: 'pineapple' },
+        { label: 'Guava', value: 'guava' },
+        { label: 'Sapote', value: 'sapote' },
+        { label: 'Cherimoya / Atemoya', value: 'cherimoya_atemoya' },
+        { label: 'Soursop (Guanábana)', value: 'soursop' },
+        { label: 'Jackfruit / Breadfruit', value: 'jackfruit_breadfruit' },
+        { label: 'Longan', value: 'longan' },
+        { label: 'Lychee / Rambutan', value: 'lychee_rambutan' },
+        { label: 'Starfruit (Carambola)', value: 'starfruit' },
+        { label: 'Dragonfruit (Pitaya)', value: 'dragonfruit' },
+        { label: 'Mangosteen', value: 'mangosteen' },
+        { label: 'Durian', value: 'durian' }
+    ],
+    melons: [
+        { label: 'Watermelon', value: 'watermelon' },
+        { label: 'Cantaloupe', value: 'cantaloupe' },
+        { label: 'Honeydew', value: 'honeydew' },
+        { label: 'Canary Melon', value: 'canary_melon' },
+        { label: 'Santa Claus Melon', value: 'santa_claus_melon' }
+    ],
+    berries: [
+        { label: 'Strawberries', value: 'strawberries' },
+        { label: 'Raspberries', value: 'raspberries' },
+        { label: 'Blackberries', value: 'blackberries' },
+        { label: 'Blueberries', value: 'blueberries' },
+        { label: 'Mulberries', value: 'mulberries' },
+        { label: 'Elderberries', value: 'elderberries' },
+        { label: 'Gooseberries', value: 'gooseberries' },
+        { label: 'Boysenberries', value: 'boysenberries' },
+        { label: 'Currants', value: 'currants' }
+    ],
+    figs_unusual: [
+        { label: 'Figs', value: 'figs' },
+        { label: 'Pomegranates', value: 'pomegranates' },
+        { label: 'Persimmons', value: 'persimmons' },
+        { label: 'Olives', value: 'olives' },
+        { label: 'Loquat', value: 'loquat' },
+        { label: 'Jujube (Chinese Date)', value: 'jujube' },
+        { label: 'Medlar', value: 'medlar' },
+        { label: 'Quince', value: 'quince' }
+    ],
+    nuts_seeds: [
+        { label: 'Walnuts', value: 'walnuts' },
+        { label: 'Almonds', value: 'almonds' },
+        { label: 'Pistachios', value: 'pistachios' },
+        { label: 'Pecans', value: 'pecans' },
+        { label: 'Chestnuts', value: 'chestnuts' },
+        { label: 'Hazelnuts', value: 'hazelnuts' },
+        { label: 'Macadamia Nuts', value: 'macadamia_nuts' },
+        { label: 'Pine Nuts', value: 'pine_nuts' },
+        { label: 'Sunflower Seeds', value: 'sunflower_seeds' }
+    ],
+    avocados_staples: [
+        { label: 'Avocados', value: 'avocados' },
+        { label: 'Coconut', value: 'coconut' },
+        { label: 'Tamarind', value: 'tamarind' },
+        { label: 'Dates', value: 'dates' },
+        { label: 'Carob Pods', value: 'carob_pods' }
+    ],
+    desert_specialty: [
+        { label: 'Prickly Pear (Nopal / Tunas)', value: 'prickly_pear' },
+        { label: 'Surinam Cherry', value: 'surinam_cherry' },
+        { label: 'Jabuticaba (Brazilian grape tree)', value: 'jabuticaba' },
+        { label: 'Chiltepin Pepper (wild fruit)', value: 'chiltepin_pepper' }
+    ],
+    miscellaneous_rare: [
+        { label: 'Miracle Fruit (Synsepalum)', value: 'miracle_fruit' },
+        { label: 'Ackee', value: 'ackee' },
+        { label: 'Kei Apple', value: 'kei_apple' },
+        { label: 'Indian Gooseberry (Amla)', value: 'indian_gooseberry' },
+        { label: 'Bay Leaves (from fruiting trees)', value: 'bay_leaves' },
+        { label: 'Kaffir Lime Leaves', value: 'kaffir_lime_leaves' },
+        { label: 'Curry Leaves', value: 'curry_leaves' }
     ]
 };
 
@@ -105,42 +192,61 @@ const centsItems = Array.from({ length: 20 }, (_, i) => ({
 
 
 const AddProductScreen = ({ navigation, route }: ProfileScreenProps) => {
+    // Get route params - handle different route types
+    const routeParams = route.params as any;
+    const mode = routeParams?.mode || 'create';
+    const productId = routeParams?.productId;
 
+    // Zustand store
+    const {
+        mode: storeMode,
+        formData,
+        isLoading,
+        isSaving,
+        setMode,
+        setCurrentProductId,
+        setFormData,
+        resetForm,
+        loadProductForEdit,
+        saveProduct
+    } = useProductStore();
+
+    const { user } = useUserStore();
 
     const [loading, setLoading] = useState<boolean>(false);
 
-    const [listingName, setListingName] = useState('');
-    const [description, setDescription] = useState('');
+    const [listingName, setListingName] = useState(formData.name || '');
+    const [description, setDescription] = useState(formData.description || '');
 
     const [mainCategoryOpen, setMainCategoryOpen] = useState(false);
-    const [mainCategory, setMainCategory] = useState(null);
+    const [mainCategory, setMainCategory] = useState(formData.category || null);
 
     const [subCategoryOpen, setSubCategoryOpen] = useState(false);
-    const [subCategory, setSubCategory] = useState(null);
+    const [subCategory, setSubCategory] = useState(formData.subCategory || null);
 
     const [typeOpen, setTypeOpen] = useState(false);
-    const [type, setType] = useState(null);
+    const [type, setType] = useState(formData.type || null);
     const [typeItems, setTypeItems] = useState([]);
 
     const [varietyOpen, setVarietyOpen] = useState(false);
-    const [variety, setVariety] = useState(null);
+    const [variety, setVariety] = useState(formData.variety || null);
     const [varietyItems, setVarietyItems] = useState([]);
 
     const [price, setPrice] = useState<string>('');
 
-    const [quantity, setQuantity] = useState<string>('');
+    const [quantity, setQuantity] = useState<string>(formData.quantity ? formData.quantity.toString() : '');
 
     const [unitOpen, setUnitOpen] = useState(false);
-    const [unit, setUnit] = useState(null);
+    const [unit, setUnit] = useState(formData.unit || null);
 
     const [sizeOpen, setSizeOpen] = useState(false);
-    const [size, setSize] = useState(null);
+    const [size, setSize] = useState(formData.size || null);
 
-    const [bagsAvailable, setBagsAvailable] = useState<string>('');
+    const [bagsAvailable, setBagsAvailable] = useState<string>(formData.bagsAvailable ? formData.bagsAvailable.toString() : '');
 
-    const [date, setDate] = useState<Date | null>(null);
-    const [startTime, setStartTime] = useState<Date | null>(null);
-    const [endTime, setEndTime] = useState<Date | null>(null);
+    const [date, setDate] = useState<Date | null>(formData.pickupSchedule.date);
+    const [startTime, setStartTime] = useState<Date | null>(formData.pickupSchedule.startTime);
+    const [endTime, setEndTime] = useState<Date | null>(formData.pickupSchedule.endTime);
     const [timeMode, setTimeMode] = useState<'start' | 'end' | null>(null);
     const [isTimePickerVisible, setTimePickerVisible] = useState<boolean>(false);
 
@@ -151,29 +257,76 @@ const AddProductScreen = ({ navigation, route }: ProfileScreenProps) => {
     const [centsValue, setCentsValue] = useState(null);
 
     const [isPickerVisible, setPickerVisible] = useState(false);
-    const [mode, setMode] = useState<'date' | 'time'>('date');
+    const [dateTimeMode, setDateTimeMode] = useState<'date' | 'time'>('date');
 
-    const [recurrence, setRecurrence] = useState<string>('One-time');
+    const [recurrence, setRecurrence] = useState<string>(formData.pickupSchedule.repeat || 'One-time');
     const [customDates, setCustomDates] = useState<Date[]>([]);
     const [isCustomDatePickerVisible, setCustomDatePickerVisible] = useState(false);
 
-    const [location, setLocation] = useState({
-        street: '',
-        city: '',
-        state: '',
-        country: '',
-        zipCode: ''
+    // Custom alert states
+    const [alertVisible, setAlertVisible] = useState(false);
+    const [alertConfig, setAlertConfig] = useState({
+        title: '',
+        message: '',
+        type: 'info' as 'success' | 'error' | 'warning' | 'info',
+        onConfirm: () => {},
+        showCancel: false,
     });
 
-    const [photos, setPhotos] = useState<{ uri: string | undefined; type: string; name: string }[]>([]);
+    const [location, setLocation] = useState({
+        street: formData.address.street || '',
+        city: formData.address.city || '',
+        state: formData.address.state || '',
+        country: formData.address.country || '',
+        zipCode: formData.address.zipCode || ''
+    });
+
+    const [photos, setPhotos] = useState<{ uri: string | undefined; type: string; name: string }[]>(formData.photos || []);
     const [uploading, setUploading] = useState(false);
 
     const placesRef = useRef<typeof GooglePlacesAutocomplete>(null);
 
+    // Helper function to show custom alerts
+    const showCustomAlert = (
+        title: string,
+        message: string,
+        type: 'success' | 'error' | 'warning' | 'info' = 'info',
+        onConfirm?: () => void,
+        showCancel: boolean = false
+    ) => {
+        setAlertConfig({
+            title,
+            message,
+            type,
+            onConfirm: onConfirm || (() => setAlertVisible(false)),
+            showCancel,
+        });
+        setAlertVisible(true);
+    };
+
+    // Update navigation header title based on mode
+    useEffect(() => {
+        navigation.setOptions({
+            title: mode === 'edit' ? 'Edit Product' : 'Add Product'
+        });
+    }, [mode, navigation]);
+
+    // Handle mode changes and load product data
+    useEffect(() => {
+        if (mode === 'edit' && productId) {
+            setMode('edit');
+            setCurrentProductId(productId);
+            loadProductForEdit(productId);
+        } else {
+            setMode('create');
+            resetForm();
+        }
+    }, [mode, productId]);
+
     useEffect(() => {
         const requestLocationPermission = async () => {
             if (Platform.OS === 'android') {
-                console.log('Requesting location permission on Android');
+            
                 const granted = await PermissionsAndroid.request(
                     PermissionsAndroid.PERMISSIONS.ACCESS_FINE_LOCATION,
                     {
@@ -211,20 +364,20 @@ const AddProductScreen = ({ navigation, route }: ProfileScreenProps) => {
 
         const onLocationError = (error) => {
             console.error('Geolocation error:', error);
-            Alert.alert('Error', 'Unable to get your current location.');
+            showCustomAlert('Error', 'Unable to get your current location.', 'error');
         };
 
         requestLocationPermission();
     }, []);
 
     const reverseGeocode = async (latitude, longitude) => {
-        console.log('Reverse geocoding coordinates:', latitude, longitude);
+
         try {
             const apiKey = "AIzaSyDzHyPGPiyk71S9NJl1t6TL06nSuacAATw";
             const url = `https://maps.googleapis.com/maps/api/geocode/json?latlng=${latitude},${longitude}&key=${apiKey}`;
             const res = await fetch(url);
             const data = await res.json();
-            console.log('Reverse geocoding URL:', data);
+    
 
             if (data.status === 'OK') {
                 const address = data.results[0];
@@ -267,20 +420,62 @@ const AddProductScreen = ({ navigation, route }: ProfileScreenProps) => {
         }
     }, [type]);
 
-    const handleAddProduct = () => {
+    const handleAddProduct = async () => {
         const values = Object.values(location);
         const hasAtLeastOneValue = values.some(val => val && String(val).trim() !== '');
         if (listingName.trim() === '' || mainCategory === null || subCategory === null || type === null || description.trim() === '' || photos.length === 0 || !hasAtLeastOneValue || (wholeValue === 0 && centsValue === 0) || quantity.trim() === '' || unit === null || size === null || bagsAvailable.trim() === '' || date === null || startTime === null || endTime === null) {
-            Alert.alert('Oops!', 'Looks like you are missing a few details. Let us fill them in to add your product!');
+            showCustomAlert('Oops!', 'Looks like you are missing a few details. Let us fill them in to add your product!', 'warning');
             return;
         }
 
-        uploadProductWithPhotos()
+        // Update form data in store
+        const price = ((Number(wholeValue) || 0) + ((Number(centsValue) || 0) / 100)) * 100;
+        
+        const filteredPhotos = photos.filter(photo => photo.uri !== undefined);
+        
+        const currentUserId = getUserId();
+        if (!currentUserId) {
+            Alert.alert('Error', 'User ID not found. Please log in again.');
+            return;
+        }
+        
+        setFormData({
+            seller: currentUserId, // Use user's actual name for display
+            name: listingName,
+            category: mainCategory,
+            subCategory: subCategory,
+            type: type,
+            variety: variety || null,
+            description: description,
+            price: price,
+            quantity: Number(quantity),
+            unit: unit,
+            size: size,
+            bagsAvailable: Number(bagsAvailable),
+            address: location,
+            pickupSchedule: {
+                date: date,
+                startTime: startTime,
+                endTime: endTime,
+                repeat: recurrence
+            },
+            photos: filteredPhotos as Array<{ uri: string; name: string; type: string; }>
+        });
 
+        // Save product using store
+        const success = await saveProduct();
+        if (success) {
+            showCustomAlert('Success', mode === 'edit' ? 'Product updated successfully!' : 'Product added successfully!', 'success', () => {
+                setAlertVisible(false);
+                navigation.goBack();
+            });
+        } else {
+            showCustomAlert('Error', 'Failed to save product. Please try again.', 'error');
+        }
     }
 
     const showPicker = (m: 'date' | 'time') => {
-        setMode(m);
+        setDateTimeMode(m);
         setPickerVisible(true);
     };
 
@@ -333,49 +528,50 @@ const AddProductScreen = ({ navigation, route }: ProfileScreenProps) => {
 
     const pickImage = async () => {
 
-        const hasPermission = requestStoragePermission();
+        const hasPermission = await requestStoragePermission();
 
         if (!hasPermission) {
-            Alert.alert('Permission Denied', 'You need to grant storage permission to select an image.');
+            showCustomAlert('Permission Denied', 'You need to grant storage permission to select an image.', 'error');
             return;
         }
 
         try {
+    
             const result = await launchImageLibrary({
                 mediaType: 'photo',
                 quality: 0.8,
                 selectionLimit: 3
             })
 
+    
 
             if (result.didCancel) {
-                console.log('User cancelled image picker');
+    
                 return;
             }
 
             if (result.errorCode) {
                 console.error('Picker Error:', result.errorMessage);
-                Alert.alert('Error', result.errorMessage || 'Unknown error');
+                showCustomAlert('Error', result.errorMessage || 'Unknown error', 'error');
                 return;
             }
 
             if (result.assets && result.assets.length > 0) {
-
+    
                 const formattedPhotos = result.assets.map(asset => ({
                     uri: asset.uri,
                     type: asset.type ?? 'image/jpeg',
                     name: asset.fileName || 'upload.jpg',
                 }))
+
                 setPhotos(formattedPhotos);
             } else {
                 console.warn('No image assets found');
             }
         } catch (error) {
             console.error('Error picking image:', error);
-            Alert.alert('Error', 'An error occurred while selecting the image.');
+            showCustomAlert('Error', 'An error occurred while selecting the image.', 'error');
         }
-
-
     }
 
     const renderRecurrenceOption = (item: string) => (
@@ -408,103 +604,7 @@ const AddProductScreen = ({ navigation, route }: ProfileScreenProps) => {
         )
     }
 
-    const handleUploadImage = async () => {
-        uploadProductWithPhotos()
-    }
 
-    const uploadProductWithPhotos = async () => {
-        setLoading(true)
-        const formData = new FormData();
-        const price = ((Number(wholeValue) || 0) + ((Number(centsValue) || 0) / 100)) * 100;
-        console.log('Price: ', price);
-
-
-
-        const operations = {
-            query: `
-      mutation CreateProduct($input: CreateProductInput!) {
-        createProduct(input: $input) {
-          id
-          name
-          photos
-        }
-      }
-    `,
-            variables: {
-                input: {
-                    name: listingName,
-                    category: mainCategory,
-                    subCategory: subCategory,
-                    type: type,
-                    variety: variety,
-                    description: description,
-                    price: Number(price),
-                    quantity: Number(quantity),
-                    unit: unit,
-                    size: size,
-                    bagsAvailable: Number(bagsAvailable),
-                    address: {
-                        street: location.street,
-                        city: location.city,
-                        state: location.state,
-                        country: location.country,
-                        zipcode: location.zipCode
-                    },
-                    pickupSchedule: {
-                        date: date,
-                        startTime: moment(startTime).format('HH:mm:ss'),
-                        endTime: moment(endTime).format('HH:mm:ss'),
-                        repeat: recurrence
-                    },
-                    photos: new Array(photos.length).fill(null),
-                    seller: 'seller123'
-                },
-            },
-        };
-
-        console.log('Operations:', JSON.stringify(operations, null, 2));
-
-        const map = {};
-        photos.forEach((_, i) => {
-            map[i] = [`variables.input.photos.${i}`];
-        });
-
-
-
-        formData.append('operations', JSON.stringify(operations));
-        formData.append('map', JSON.stringify(map));
-
-        photos.forEach((image, i) => {
-            formData.append(i.toString(), {
-                uri: image.uri,
-                name: image.name,
-                type: image.type,
-            });
-        });
-
-        try {
-            const res = await fetch('https://pickfresh.ngrok.app/graphql', {
-                method: 'POST',
-                // headers: {
-                //   Authorization: `Bearer your-token`,
-                // },
-                body: formData,
-            })
-            const json = await res.json();
-            if (json.data) {
-                Alert.alert('Success', 'Product uploaded successfully!');
-                setLoading(false);
-                navigation.goBack();
-            }
-            console.log('Upload response:', JSON.stringify(json));
-            return json.data;
-        } catch (error) {
-            console.error('Error uploading product:', error);
-            Alert.alert('Error', 'An error occurred while uploading the product. Please try again.' + error);
-        } finally {
-            setLoading(false);
-        }
-    };
 
 
     return (
@@ -534,10 +634,11 @@ const AddProductScreen = ({ navigation, route }: ProfileScreenProps) => {
                     value={mainCategory}
                     setValue={setMainCategory}
                     items={[{ label: 'Fruit', value: 'fruit' }]}
-                    zIndex={3000}
+                    
                     listMode="SCROLLVIEW"
                     style={{ borderColor: config.colors.darkGray }}
-
+                    zIndex={5000}
+                    zIndexInverse={4000}
                 />
 
                 <Text style={styles.label}>Sub Category</Text>
@@ -556,9 +657,11 @@ const AddProductScreen = ({ navigation, route }: ProfileScreenProps) => {
                     value={subCategory}
                     setValue={setSubCategory}
                     items={subCategories}
-                    zIndex={2500}
+                    
                     listMode="SCROLLVIEW"
                     style={{ borderColor: config.colors.darkGray }}
+                    zIndex={4000}
+                    zIndexInverse={5000}
                 />
 
                 <Text style={styles.label}>Type</Text>
@@ -577,10 +680,12 @@ const AddProductScreen = ({ navigation, route }: ProfileScreenProps) => {
                     value={type}
                     setValue={setType}
                     items={typeItems}
-                    zIndex={2000}
+                    
                     listMode="SCROLLVIEW"
                     style={{ borderColor: config.colors.darkGray }}
                     itemKey={'value'}
+                    zIndex={3000}
+                    zIndexInverse={6000}
                 />
 
                 <Text style={styles.label}>Variety</Text>
@@ -599,9 +704,11 @@ const AddProductScreen = ({ navigation, route }: ProfileScreenProps) => {
                     value={variety}
                     setValue={setVariety}
                     items={varietyItems}
-                    zIndex={1500}
+                    
                     listMode="SCROLLVIEW"
                     style={{ borderColor: config.colors.darkGray }}
+                    zIndex={2000}
+                    zIndexInverse={7000}
                 />
 
                 <Text style={styles.label}>Description</Text>
@@ -639,7 +746,7 @@ const AddProductScreen = ({ navigation, route }: ProfileScreenProps) => {
                     </View>
                 )}
                 <Text style={styles.label}>Location</Text>
-                <View style={{ zIndex: 999999, position: 'relative' }}>
+                <View style={{ position: 'relative' }}>
                     <GooglePlacesAutocomplete
                         ref={placesRef}
                         placeholder='Search'
@@ -666,18 +773,15 @@ const AddProductScreen = ({ navigation, route }: ProfileScreenProps) => {
                             if (!zipCode) missingFields.push('Zip Code');
 
                             if (missingFields.length > 0) {
-                                Alert.alert(
+                                showCustomAlert(
                                     'Incomplete Address',
                                     `The selected location is missing: ${missingFields.join(', ')}. Please choose a more complete address.`,
-                                    [
-                                        {
-                                            text: 'OK',
-                                            onPress: () => {
-                                                // Clear the input field after pressing OK
-                                                placesRef.current?.setAddressText('');
-                                            }
-                                        }
-                                    ]
+                                    'warning',
+                                    () => {
+                                        setAlertVisible(false);
+                                        // Clear the input field after pressing OK
+                                        placesRef.current?.setAddressText('');
+                                    }
                                 );
                                 return;
                             }
@@ -716,7 +820,7 @@ const AddProductScreen = ({ navigation, route }: ProfileScreenProps) => {
                             listView: {
                                 position: 'absolute',
                                 top: 50,
-                                zIndex: 9999,
+
                                 elevation: 5,
                                 backgroundColor: 'white',
                                 borderWidth: 1,
@@ -758,7 +862,7 @@ const AddProductScreen = ({ navigation, route }: ProfileScreenProps) => {
                         value={wholeValue}
                         setValue={setWholeValue}
                         items={wholeItems}
-                        zIndex={5000}
+                        
                         listMode="SCROLLVIEW"
                         itemKey="value"
                         placeholder="Dollars"
@@ -767,6 +871,8 @@ const AddProductScreen = ({ navigation, route }: ProfileScreenProps) => {
                         ArrowDownIconComponent={() => (
                             <MIcons name="chevron-down" size={14} color="#666" />
                         )}
+                        zIndex={1500}
+                        zIndexInverse={8500}
                     />
 
                     <DropDownPicker
@@ -785,7 +891,7 @@ const AddProductScreen = ({ navigation, route }: ProfileScreenProps) => {
                         value={centsValue}
                         setValue={setCentsValue}
                         items={centsItems}
-                        zIndex={4000}
+                        
                         listMode="SCROLLVIEW"
                         itemKey="value"
                         placeholder="Cents"
@@ -794,6 +900,8 @@ const AddProductScreen = ({ navigation, route }: ProfileScreenProps) => {
                         ArrowDownIconComponent={() => (
                             <MIcons name="chevron-down" size={14} color="#666" />
                         )}
+                        zIndex={1200}
+                        zIndexInverse={8800}
                     />
                 </View>
 
@@ -822,10 +930,12 @@ const AddProductScreen = ({ navigation, route }: ProfileScreenProps) => {
                     value={unit}
                     setValue={setUnit}
                     items={unitItems}
-                    zIndex={1000}
+                    
                     listMode="SCROLLVIEW"
                     style={{ borderColor: config.colors.darkGray }}
                     itemKey={'value'}
+                    zIndex={1000}
+                    zIndexInverse={8000}
                 />
 
                 <Text style={styles.label}>Size</Text>
@@ -844,10 +954,12 @@ const AddProductScreen = ({ navigation, route }: ProfileScreenProps) => {
                     value={size}
                     setValue={setSize}
                     items={sizeItems}
-                    zIndex={900}
+                    
                     listMode="SCROLLVIEW"
                     style={{ borderColor: config.colors.darkGray }}
                     itemKey={'value'}
+                    zIndex={500}
+                    zIndexInverse={9000}
                 />
 
                 <Text style={styles.label}>Bags Available</Text>
@@ -923,10 +1035,20 @@ const AddProductScreen = ({ navigation, route }: ProfileScreenProps) => {
                     onCancel={() => setCustomDatePickerVisible(false)}
                 />
                 <Spacer size={50} />
-                <Button loading={loading} title='Add Product' onPress={handleAddProduct} mode='green' />
+                <Button loading={isSaving} title={mode === 'edit' ? 'Update Product' : 'Add Product'} onPress={handleAddProduct} mode='green' />
 
                 <View style={{ height: 50 }} />
 
+                {/* Custom Alert */}
+                <CustomAlert
+                    visible={alertVisible}
+                    title={alertConfig.title}
+                    message={alertConfig.message}
+                    type={alertConfig.type}
+                    onConfirm={alertConfig.onConfirm}
+                    onCancel={() => setAlertVisible(false)}
+                    showCancel={alertConfig.showCancel}
+                />
 
             </ScrollView>
         </KeyboardAvoidingView>

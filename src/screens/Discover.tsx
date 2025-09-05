@@ -1,11 +1,9 @@
-import { useQuery } from "@apollo/client";
 import { useEffect, useState } from "react";
 import { FlatList, Image, Text, TextInput, TouchableOpacity, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import MIcons from 'react-native-vector-icons/MaterialCommunityIcons';
-import user from "../api/gaphql/queries/user";
+import { mockUserProfile } from "../api/mockData";
 import { NoMatches, Spacer } from "../components/atoms";
-import { storage } from "../storage";
 import useUserStore from "../store/userStore";
 import { DiscoverScreenProps } from "../types/navigation";
 
@@ -75,40 +73,53 @@ const seasonalFruitsFiltered = {
 const Discover = ({ navigation }: DiscoverScreenProps) => {
 
     const {setUser} = useUserStore();
-    const userId = storage.getString('id')
+    const { getUserId } = require('../utils/userStorage');
+    const userId = getUserId();
 
-    const {data: userProfile} = useQuery(user.GET_USER_PROFILE, {
-        variables: {
-            input: {
-                id: userId
-            }
-        }
-    })
+    // TODO: Replace with backend API
+    // Original GraphQL query (commented out for future backend integration)
+    // const {data: userProfile} = useQuery(user.GET_USER_PROFILE, {
+    //     variables: {
+    //         input: {
+    //             id: userId
+    //         }
+    //     }
+    // })
 
-    useEffect(() => {
-      setUser({
-        id: userProfile?.user.id,
-        email: userProfile?.user.email,
-        firstName: userProfile?.user.firstName,
-        lastName: userProfile?.user.lastName,
-        phoneNumber: userProfile?.user.phoneNumber,
-        address: userProfile?.user.address
-      })
-    },[userProfile])
+    // MOCK DATA START
+    // Using mock user profile data instead of backend
+    const userProfile = { user: mockUserProfile };
+    // MOCK DATA END
 
-    console.log('USER PROFILE: ', userProfile)
+    // TODO: Replace with backend API
+    // Original user profile effect (commented out to prevent infinite loop)
+    // useEffect(() => {
+    //   setUser({
+    //     id: userProfile?.user.id,
+    //     email: userProfile?.user.email,
+    //     firstName: userProfile?.user.firstName,
+    //     lastName: userProfile?.user.lastName,
+    //     phoneNumber: userProfile?.user.phoneNumber,
+    //     address: userProfile?.user.address
+    //   })
+    // },[userProfile])
+
+    // REMOVED: Mock data override that was overwriting Zustand store
+    // The store should only be updated by login/authentication, not by individual screens
+
+    
 
     const currentMonth = new Date().toLocaleString('default', { month: 'long' });
     
-    const inSeasonFruits = seasonalFruitsFiltered[currentMonth]
-    console.log('IN SEASON FRUITS: ', inSeasonFruits)
+    const inSeasonFruits = seasonalFruitsFiltered[currentMonth as keyof typeof seasonalFruitsFiltered] || []
+    
 
     
     // useEffect(() => {
     //     console.log('PRODUCTS DATA: ', productData, loading, error)
     // },[productData, loading, error])
 
-    const [seasonData, setData] = useState([]);
+    const [seasonData, setData] = useState<string[]>([]);
     const [query, setQuery] = useState('');
 
     // const {data, loading} = useQuery(GET_PRODUCTS)

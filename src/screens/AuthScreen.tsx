@@ -33,7 +33,7 @@ const AuthScreen: React.FC = () => {
   const handleGoogleSuccess = (user: any) => {
     Alert.alert('Success', `You have successfully ${isSignUp ? 'signed up' : 'signed in'} with Google`);
     // Navigate to next screen or handle successful auth
-    console.log('Google user:', user);
+    
   };
 
   const handleGoogleError = (error: Error) => {

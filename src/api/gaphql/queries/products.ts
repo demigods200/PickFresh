@@ -40,9 +40,33 @@ query GetProduct($id: String!) {
   product(id: $id) {
     id
     name
+    photos
+    seller
+    category
+    subCategory
     type
+    variety
+    description
     price
-    imageUrls
+    quantity
+    unit
+    size
+    bagsAvailable
+    address {
+      street
+      city
+      state
+      country
+      zipcode
+    }
+    pickupSchedule {
+      date
+      startTime
+      endTime
+      repeat
+    }
+    createdAt
+    updatedAt
   }
 }
 `

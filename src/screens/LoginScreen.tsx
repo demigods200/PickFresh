@@ -1,5 +1,5 @@
 import { useMutation } from "@apollo/client";
-import React, { useState } from "react";
+import { useState } from "react";
 import {
 	ActivityIndicator,
 	Alert,
@@ -16,8 +16,10 @@ import user from "../api/gaphql/mutations/user";
 import { Button, Spacer } from "../components/atoms";
 import { signUpWithGoogle } from "../services/firebase";
 import { storage } from "../storage";
+import useUserStore from "../store/userStore";
 import { config } from "../themes/_config";
 import { ApplicationScreenProps } from "../types/navigation";
+import { saveUserId } from "../utils/userStorage";
 
 const LoginScreen = ({ navigation }: ApplicationScreenProps) => {
 	const { width } = Dimensions.get("window");
@@ -31,6 +33,9 @@ const LoginScreen = ({ navigation }: ApplicationScreenProps) => {
 	const [signInByEmailAndPassword] = useMutation(user.SIGN_IN_BY_EMAIL_PASSWORD)
 	const [signInWithFirebase] = useMutation(user.SIGN_IN_WITH_FIREBASE);
 	const [validateToken] = useMutation(user.VALIDATE_TOKEN)
+	
+	// User store for state management
+	const { setUser, setAuthenticated } = useUserStore();
 	
 
 	const handleCheckEmail = (email: string) => {
@@ -61,8 +66,16 @@ const LoginScreen = ({ navigation }: ApplicationScreenProps) => {
 					})
 					if(validationRes.data){
 						console.log("Token validation success: ", validationRes.data.validateToken);
-						storage.set('id', validationRes.data.validateToken.id);
-						navigation.navigate('Startup');
+						saveUserId(validationRes.data.validateToken.id);
+						
+						// Update user store
+						setUser({
+							id: validationRes.data.validateToken.id,
+							email: validationRes.data.validateToken.email
+						});
+						setAuthenticated(true);
+						
+						navigation.navigate('Main');
 					}
 				}catch(error){
 					console.log("Token validation error: ", JSON.stringify(error));
@@ -129,9 +142,17 @@ const LoginScreen = ({ navigation }: ApplicationScreenProps) => {
 						})
 
 						if(validationRes.data.validateToken.id){
-							storage.set('id', validationRes.data.validateToken.id);
+							saveUserId(validationRes.data.validateToken.id);
 							console.log("Token validation success: ", validationRes.data.validateToken);
-							navigation.navigate('Startup');
+							
+							// Update user store
+							setUser({
+								id: validationRes.data.validateToken.id,
+								email: validationRes.data.validateToken.email
+							});
+							setAuthenticated(true);
+							
+							navigation.navigate('Main');
 						}
 
 						console.log("Token validation response: ", validationRes.data);

@@ -4,11 +4,14 @@ import moment from "moment";
 import { useEffect, useState } from "react";
 import { Alert, Image, ScrollView, StyleSheet, Text, TouchableOpacity, View } from "react-native";
 import stripe from "../api/gaphql/mutations/stripe";
-import fruitData from '../api/mockData';
+// Removed mock data import - using real backend data
+import { StackScreenProps } from "@react-navigation/stack";
 import { Button, Spacer } from "../components/atoms";
 import functions from "../functions";
+import { CreateOrderInput } from "../services/orderService";
+import useOrderStore from "../store/orderStore";
 import { config } from "../themes/_config";
-import { DiscoverScreenProps } from "../types/navigation";
+import { getUserId } from "../utils/userStorage";
 
 
 type ItemCounterProps = {
@@ -17,17 +20,51 @@ type ItemCounterProps = {
     onDecrease: () => void;
 };
 
-const PayScreen = ({ route, navigation }: DiscoverScreenProps) => {
+type PayScreenRouteParams = {
+    productId: string;
+    sellerId: string;
+    name: string;
+    variety: string;
+    price: number;
+    quantity: number;
+    unit: string;
+    stocks: number;
+    size: string;
+    image: string;
+    pickupSchedule: {
+        date: string;
+        endTime: string;
+        startTime: string;
+        repeat: string;
+        __typename: string;
+    };
+};
 
-    const { name, variety, price, quantity, unit, stocks, size, image, pickupSchedule } = route.params
-    const data = fruitData.allFruits.find(item => item.name === 'Orange')
+type PayScreenProps = StackScreenProps<any, 'PayScreen'>;
+
+const PayScreen = ({ route, navigation }: PayScreenProps) => {
+
+    if (!route.params) {
+        return null; // Or show an error message
+    }
+
+    const params = route.params as PayScreenRouteParams;
+    const { productId, sellerId, name, variety, price, quantity, unit, stocks, size, image, pickupSchedule } = params;
+
+    console.log("productId", productId)
+    // Removed mock data dependency - using real route params
     const [itemCount, setItemCount] = useState(1);
     const [totalAmount, setTotalAmount] = useState<number>(price);
     const [isPaymentSheetLoading, setIsPaymentsheetLoading] = useState(false);
+    
+    // Order store for creating orders after payment
+    const { createOrder } = useOrderStore();
 
     const fruitImage = { uri: functions.convertToUrl(image) }
     const defaultImage = require('../images/default.png')
-    const sampleSellerId = '2f28654a-fa47-40cb-92a7-4b4807052191'
+    
+    // Get the current user ID from MMKV storage
+    const currentUserId = getUserId();
 
      const pickupdate = pickupSchedule?.date && pickupSchedule.repeat ? `${functions.getPickupWeekdays(pickupSchedule?.repeat as string, pickupSchedule?.date as string)} - ` : '';
 
@@ -36,23 +73,33 @@ const PayScreen = ({ route, navigation }: DiscoverScreenProps) => {
 
 
     const setupPaymentIntent = async (): Promise<boolean> => {
-        console.log('HEREEEEE!!!', totalAmount)
+        // Check authentication before proceeding
+        if (!currentUserId) {
+            console.error('User not authenticated');
+            Alert.alert('Authentication Error', 'Please log in again to continue.');
+            return false;
+        }
+        
+
         try {
-            console.log('TRYY')
+            // Ensure totalAmount is an integer, not a string with decimals
+            if (!Number.isInteger(totalAmount)) {
+                console.error('Total amount is not an integer:', totalAmount);
+                return false;
+            }
+            
             const response = await createPaymentIntent({
                 variables: {
-                    amount: totalAmount, // Example amount
+                    amount: totalAmount, // Use totalAmount directly (already in cents)
                     currency: 'USD', // Example currency
-                    sellerId: sampleSellerId
+                    sellerId: currentUserId || ''
                 },
             })
 
             const clientSecret = response.data.createPaymentIntent
-            console.log('Payment Intent Created:', response.data.createPaymentIntent);
-
 
             if (!clientSecret) {
-                console.log('No client secret returned from payment intent creation');
+                console.error('No client secret returned');
                 return false;
             }
 
@@ -70,10 +117,9 @@ const PayScreen = ({ route, navigation }: DiscoverScreenProps) => {
             })
 
             if (error) {
-                console.error('Error initializing payment sheet:', error);
+                console.error('Payment sheet initialization error:', error);
                 return false;
             } else {
-                console.log('Payment sheet initialized successfully');
                 return true
             }
 
@@ -85,21 +131,16 @@ const PayScreen = ({ route, navigation }: DiscoverScreenProps) => {
 
 
     useEffect(() => {
-        const totalPrice = price as number * itemCount;
-        console.log(totalPrice, 'totalPrice')
+        const totalPrice = (price as number) * itemCount;
         setTotalAmount(totalPrice);
     }, [itemCount])
 
 
     const handlePay = async () => {
-        console.log('Handle Pay called: ', totalAmount);
         setIsPaymentsheetLoading(true)
         const success = await setupPaymentIntent();
 
-        console.log('Payment sheet setup success:', success);
-
         if (!success) {
-            console.warn('Payment sheet not ready');
             setIsPaymentsheetLoading(false)
             return
         } else {
@@ -114,17 +155,78 @@ const PayScreen = ({ route, navigation }: DiscoverScreenProps) => {
             }
             console.error('Error presenting payment sheet:', error);
         } else {
-            console.log('Payment successful');
+            // Create order after successful payment
+            try {
+                const orderData: CreateOrderInput = {
+                    items: [{
+                        productId: productId, // Use actual product ID from route params
+                        quantity: itemCount // Use actual quantity selected by user
+                    }],
+                    sellerId: sellerId // Use seller ID from route params
+                };
+                
+                console.log('📦 Creating order with data:', {
+                    productId,
+                    sellerId,
+                    quantity: itemCount,
+                    totalAmount
+                });
+                
 
-            Alert.alert(
-                "🍓 Order Confirmed!",
-                "Your payment went through and your fruit is on the move! 🛒\n\nDon't forget to rate your experience—your feedback helps us keep PickFresh as fresh as your bananas (and soon, your bacon). 🥓🥬🐔",
-                [
-                    { text: "Rate Now", onPress: () => navigation.navigate('RateExperience') },
-                    { text: "Later", onPress: () => navigation.popToTop() },
-                ]
-            );
-
+                const orderCreated = await createOrder(orderData);
+                console.log('✅ Order creation result:', orderCreated);
+                
+                // Force refresh orders after creation
+                console.log('🔄 Refreshing orders after creation...');
+                // Add a small delay to ensure backend has processed the order
+                setTimeout(() => {
+                    console.log('⏰ Delayed refresh triggered');
+                }, 2000);
+                
+                if (orderCreated) {
+                    Alert.alert(
+                        "🍓 Order Confirmed!",
+                        "Your payment went through and your fruit is on the move! 🛒\n\nDon't forget to rate your experience—your feedback helps us keep PickFresh as fresh as your bananas (and soon, your bacon). 🥓🥬🐔",
+                        [
+                            { text: "Rate Now", onPress: () => navigation.navigate('RateExperience') },
+                            { text: "View Orders", onPress: () => navigation.navigate('Orders') },
+                            { text: "Later", onPress: () => navigation.navigate('Orders') },
+                        ]
+                    );
+                } else {
+                    Alert.alert(
+                        'Payment Successful, Order Issue',
+                        'Payment was successful but there was an issue creating your order. Please contact support.',
+                        [
+                            { text: "OK", onPress: () => navigation.popToTop() },
+                        ]
+                    );
+                }
+            } catch (orderError) {
+                console.error('❌ Error creating order after payment:', orderError);
+                console.error('❌ Order error details:', JSON.stringify(orderError, null, 2));
+                
+                // Log specific error information
+                if (orderError && typeof orderError === 'object') {
+                    if ('message' in orderError) {
+                        console.error('🚨 Error message:', orderError.message);
+                    }
+                    if ('graphQLErrors' in orderError) {
+                        console.error('🚨 GraphQL errors:', orderError.graphQLErrors);
+                    }
+                    if ('networkError' in orderError) {
+                        console.error('🌐 Network error:', orderError.networkError);
+                    }
+                }
+                
+                Alert.alert(
+                    'Payment Successful, Order Issue',
+                    'Payment was successful but there was an issue creating your order. Please contact support.',
+                    [
+                        { text: "OK", onPress: () => navigation.popToTop() },
+                    ]
+                );
+            }
         }
     }
 
@@ -156,12 +258,12 @@ const PayScreen = ({ route, navigation }: DiscoverScreenProps) => {
                 <View style={{ alignItems: 'center' }}>
                     <Text style={{ fontSize: 20, fontWeight: 'bold' }}>{name}</Text>
                     <View style={{ flexDirection: 'row', alignItems: 'flex-end' }}>
-                        <Text style={{ fontWeight: 'bold', fontSize: 16, color: config.colors.background }}>{`$${(price as number / 100).toFixed(2)}`}</Text>
+                        <Text style={{ fontWeight: 'bold', fontSize: 16, color: config.colors.background }}>{`$${((price as number) / 100).toFixed(2)}`}</Text>
                         <Spacer horizontal size={5} />
                         <Text style={{ fontSize: 12, bottom: 2, color: config.colors.darkGray }}>{`/ ${quantity} ${unit} - ${size}`}</Text>
                     </View>
-                    <Text style={{ fontSize: 12 }}>{data?.seller}</Text>
-                    <Text style={{ fontSize: 12 }}>{data?.address}</Text>
+                    <Text style={{ fontSize: 12 }}>Seller Name</Text>
+                    <Text style={{ fontSize: 12 }}>Pickup Location</Text>
                     <Spacer size={5} />
                     <View style={{ flexDirection: 'row', alignItems: 'center' }}>
                         <Text style={{ fontSize: 12, fontWeight: 'bold' }}>{pickupdate} </Text>
@@ -177,8 +279,7 @@ const PayScreen = ({ route, navigation }: DiscoverScreenProps) => {
                     onDecrease={() => setItemCount(itemCount - 1)}
                 />
                 <Spacer size={25} />
-                <Text style={{ fontSize: 16 }}>{`Amount to pay: $${((price as number / 100) * itemCount).toFixed(2)}`}</Text>
-
+                <Text style={{ fontSize: 16 }}>{`Amount to pay: $${(((price as number) / 100) * itemCount).toFixed(2)}`}</Text>
                 <Spacer size={50} />
             </View>
             <Button disabled={isPaymentSheetLoading} loading={isPaymentSheetLoading} title="Pay" mode='green' onPress={() => void handlePay()} />

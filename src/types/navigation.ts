@@ -66,7 +66,10 @@ export type ProfileStackParamList = {
     StoreLogin: undefined;
     AccountDetails: undefined;
     StoreProducts: undefined;
-    AddProduct: undefined;
+    AddProduct: {
+        mode?: 'create' | 'edit';
+        productId?: string;
+    };
     EditDetail: {
         title: string;
         value: string;
@@ -114,7 +117,13 @@ export type DiscoverStackParamList = {
         id: string
     };
     SellerProducts: undefined;
+    AddProduct: {
+        mode?: 'create' | 'edit';
+        productId?: string;
+    };
     PayScreen: {
+        productId: string;
+        sellerId: string;
         name:string;
         variety: string;
         price: number;
@@ -123,7 +132,7 @@ export type DiscoverStackParamList = {
         stocks: number;
         size: string;
         image: string;
-          pickupSchedule: {
+        pickupSchedule: {
             date: string;
             endTime: string;
             startTime: string;
@@ -150,7 +159,13 @@ export type BrowseStackParamList = {
         id: string
     };
     SellerProducts: undefined;
+    AddProduct: {
+        mode?: 'create' | 'edit';
+        productId?: string;
+    };
     PayScreen: {
+        productId: string;
+        sellerId: string;
         name:string;
         variety: string;
         price: number;

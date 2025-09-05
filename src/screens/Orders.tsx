@@ -1,42 +1,163 @@
-import { Image, StyleSheet, Text, TouchableOpacity, View } from "react-native";
+import { useFocusEffect } from "@react-navigation/native";
+import React, { useEffect, useState } from "react";
+import { FlatList, Image, RefreshControl, StyleSheet, Text, TouchableOpacity, View } from "react-native";
 import { Spacer } from "../components/atoms";
-import { ComingSoon } from "../components/molecules";
+import userService from "../services/userService";
+import useOrderStore from "../store/orderStore";
 import { config } from "../themes/_config";
 import { ProfileScreenProps } from "../types/navigation";
 
-
-const mockData = [
-    { name: 'Fuji', type: 'apples', address: '7736 chimineas Ave Reseda CA 91335', quantity: 1, seller: 'Maria’s Fruit Basket', price: 1.2, image: null, status: 'pending' },
-    { name: 'Blood Orange', type: 'oranges', address: '7725 Chimineas Ave, Reseda, CA 91335', quantity: 2, seller: 'Maria’s Fruit Basket', price: 3.5, image: null, status: 'completed' },
-    { name: 'Haden', type: 'mangoes', address: '7745 Yolanda Ave, Reseda, CA 91335', quantity: 3, seller: 'Maria’s Fruit Basket', price: 2, image: null, status: 'pending' },
-]
-
 const Orders = ({ navigation }: ProfileScreenProps) => {
 
+    const { orders, fetchOrders, isLoading } = useOrderStore();
+    const [refreshing, setRefreshing] = useState(false);
+    const [sellerNames, setSellerNames] = useState<{[key: string]: string}>({});
     const defaultImage = require('../images/default.png')
 
-    const sortedData = mockData.sort((a, b) => {
+    // Fetch orders from backend on component mount
+    useEffect(() => {
+        fetchOrders();
+    }, []);
+
+    // Fetch seller names for all orders
+    useEffect(() => {
+        const fetchSellerNames = async () => {
+            if (orders.length > 0) {
+                const names: {[key: string]: string} = {};
+                for (const order of orders) {
+                    if (order.seller && !sellerNames[order.seller]) {
+                        try {
+                            const sellerName = await userService.getSellerDisplayName(order.seller);
+                            names[order.seller] = sellerName;
+                        } catch (error) {
+                            console.error('Error fetching seller name:', error);
+                            names[order.seller] = 'Unknown Seller';
+                        }
+                    }
+                }
+                setSellerNames(prev => ({ ...prev, ...names }));
+            }
+        };
+
+        fetchSellerNames();
+    }, [orders, sellerNames]);
+
+    // Refresh orders when screen comes into focus (e.g., after creating a new order)
+    useFocusEffect(
+        React.useCallback(() => {
+    
+            fetchOrders();
+        }, [fetchOrders])
+    );
+
+    // Handle pull-to-refresh
+    const onRefresh = async () => {
+        setRefreshing(true);
+        try {
+            await fetchOrders();
+        } catch (error) {
+            console.error('Failed to refresh orders:', error);
+        } finally {
+            setRefreshing(false);
+        }
+    };
+
+    const sortedData = orders.sort((a, b) => {
         if (a.status === 'pending' && b.status !== 'pending') return -1;
         if (a.status !== 'pending' && b.status === 'pending') return 1;
         return 0;
     });
+    
 
-    const renderItem = ({ item }) => {
+
+    const renderItem = ({ item }: { item: any }) => {
+        // Handle backend order data format
+        const orderName = item.name || item.items?.[0]?.product?.name || 'Product';
+        const orderBuyer = item.buyer || 'You'; // Show buyer name (current user)
+        const orderSellerId = item.seller || '';
+        const orderSellerName = sellerNames[orderSellerId] || 'Loading...';
+        const orderAddress = item.address || 'Pickup Location';
+        const orderPrice = item.price || item.items?.[0]?.price || item.items?.[0]?.totalPrice || 0;
+        const orderQuantity = item.quantity || item.items?.[0]?.quantity || 1;
+        const orderStatus = item.status || 'pending';
+        const orderImage = item.image || item.items?.[0]?.image || null;
+        
+        // Format image source for React Native - simplified like OrderDetails.tsx
+        let imageSource = defaultImage;
+        if (orderImage && typeof orderImage === 'string') {
+            if (orderImage.startsWith('http')) {
+                // Remote image - use uri format
+                imageSource = { uri: orderImage };
+            } else if (orderImage.includes('\\')) {
+                // Windows path - convert to web URL
+                const fileName = orderImage.split('\\').pop();
+                imageSource = { uri: `https://pickfresh.ngrok.app/uploads/${fileName}` };
+            } else {
+                // If it's not a URL and not a Windows path, try to treat it as a filename
+                imageSource = { uri: `https://pickfresh.ngrok.app/uploads/${orderImage}` };
+            }
+        }
+        
+        // Debug image URL
+
+        
+        // Calculate total price - handle backend format
+        let totalPrice = 0;
+        if (item.items && item.items.length > 0) {
+            // Backend format: sum up all items
+            totalPrice = item.items.reduce((sum: number, item: any) => {
+                return sum + (item.totalPrice || item.price || 0);
+            }, 0);
+        } else {
+            // Single item format
+            totalPrice = (orderPrice * orderQuantity);
+        }
+        
+        // Format pickup schedule if available from backend
+        let pickupInfo = 'Pickup Date & Time: May 4,2025 - 6:00PM'; // Default fallback
+        
+        if (item.originalOrder?.pickupSchedule) {
+            const schedule = item.originalOrder.pickupSchedule;
+            pickupInfo = `Pickup: ${schedule.date} ${schedule.startTime}-${schedule.endTime}`;
+        } else if (item.pickupSchedule) {
+            pickupInfo = `Pickup: ${item.pickupSchedule.date} ${item.pickupSchedule.startTime}-${item.pickupSchedule.endTime}`;
+        }
+        
+        // Add debug info for backend orders
+        const isBackendOrder = !!item.originalOrder;
+        
         return (
-            <TouchableOpacity style={styles.itemContainer} onPress={() => navigation.navigate('OrderDetails', { id: item.name, status: item.status })}>
+            <TouchableOpacity style={styles.itemContainer} onPress={() => navigation.navigate('OrderDetails', { id: item.id, status: orderStatus })}>
                 <View style={{ flex: .5 }}>
-                    <Image source={item.image ?? defaultImage} resizeMode="cover" style={styles.imageStyle} />
+                    <Image 
+                        source={imageSource} 
+                        resizeMode="cover" 
+                        style={styles.imageStyle}
+                        onError={(error) => console.error('❌ Image loading error:', error.nativeEvent)}
+                        onLoad={() => {}}
+                    />
                 </View>
                 <View style={{ flex: 2 }}>
                     <View style={styles.detailsContainer}>
-                        <Text style={styles.title} numberOfLines={1}>{item.name}</Text>
-                        <Text style={styles.title} numberOfLines={1}>{item.seller}</Text>
-                        <Text style={styles.title} numberOfLines={1}>{item.address}</Text>
-                        <Text style={styles.priceText}>{`$${item.price.toFixed(2)} x ${item.quantity}`}</Text>
+                        <Text style={styles.title} numberOfLines={1}>{orderName}</Text>
+                        <Text style={styles.title} numberOfLines={1}>Buyer: {orderBuyer}</Text>
+                        <Text style={styles.title} numberOfLines={1}>Seller: {orderSellerName}</Text>
+                        <Text style={styles.title} numberOfLines={1}>{orderAddress}</Text>
+                        <Text style={styles.priceText}>
+                            {item.items && item.items.length > 0 
+                                ? `$${(totalPrice / 100).toFixed(2)}` // Backend prices are in cents
+                                : `$${(orderPrice / 100).toFixed(2)} x ${orderQuantity} = $${((orderPrice / 100) * orderQuantity).toFixed(2)}` // Single item format also in cents
+                            }
+                        </Text>
                         <Spacer size={5} />
-                        {item.status === 'pending' && <Text style={styles.title} numberOfLines={1}>Pickup Date & Time: May 4,2025 - 6:00PM</Text>}
+                        {orderStatus === 'pending' && <Text style={styles.title} numberOfLines={1}>{pickupInfo}</Text>}
                         <View style={{ flexWrap: 'wrap' }}>
-                            <Text style={{ backgroundColor: item.status === 'pending' ? '#FFA500' : 'green', color: 'white', ...styles.status }} numberOfLines={1}>{item.status === 'pending' ? 'Pending' : 'Completed'}</Text>
+                            <Text style={{ backgroundColor: orderStatus === 'pending' ? '#FFA500' : 'green', color: 'white', ...styles.status }} numberOfLines={1}>
+                                {orderStatus === 'pending' ? 'Pending' : 'Completed'}
+                            </Text>
+                            {isBackendOrder && (
+                                <Text style={styles.backendIndicator}>🌐 Backend</Text>
+                            )}
                         </View>
                     </View>
                 </View>
@@ -44,17 +165,42 @@ const Orders = ({ navigation }: ProfileScreenProps) => {
         )
     }
 
+    // Show loading state
+    if (isLoading && orders.length === 0) {
+        return (
+            <View style={{ flex: 1, justifyContent: 'center', alignItems: 'center' }}>
+                <Text style={styles.loadingText}>Loading orders...</Text>
+            </View>
+        );
+    }
+
+    // Show empty state
+    if (!isLoading && orders.length === 0) {
+        return (
+            <View style={{ flex: 1, justifyContent: 'center', alignItems: 'center', padding: 20 }}>
+                <Text style={styles.emptyText}>No orders found</Text>
+                <Text style={styles.emptySubText}>Your orders will appear here once you make a purchase</Text>
+            </View>
+        );
+    }
+
     return (
-        // <View style={{ flex: 1, padding: 20 }}>
-        //     <FlatList
-        //         data={sortedData}
-        //         renderItem={renderItem}
-        //         keyExtractor={(item) => item.name}
-        //         showsVerticalScrollIndicator={false}
-        //         contentContainerStyle={{ paddingBottom: 20 }}
-        //     />
-        // </View>
-        <ComingSoon/>
+        <View style={{ flex: 1, padding: 20 }}>
+            <FlatList
+                data={sortedData}
+                renderItem={renderItem}
+                keyExtractor={(item) => item.id}
+                showsVerticalScrollIndicator={false}
+                contentContainerStyle={{ paddingBottom: 20 }}
+                refreshControl={
+                    <RefreshControl
+                        refreshing={refreshing}
+                        onRefresh={onRefresh}
+                        colors={[config.colors.background]}
+                    />
+                }
+            />
+        </View>
     )
 }
 
@@ -98,6 +244,18 @@ const styles = StyleSheet.create({
     },
     status: {
         fontWeight: 'bold', fontSize: 12, paddingHorizontal: 5, borderRadius: 5
+    },
+    backendIndicator: {
+        fontSize: 10, color: '#666', marginLeft: 8, fontStyle: 'italic'
+    },
+    loadingText: {
+        fontSize: 16, color: config.colors.background, fontWeight: 'bold'
+    },
+    emptyText: {
+        fontSize: 18, color: config.colors.background, fontWeight: 'bold', marginBottom: 10
+    },
+    emptySubText: {
+        fontSize: 14, color: '#666', textAlign: 'center'
     }
 })
 

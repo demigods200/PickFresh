@@ -11,7 +11,7 @@ export const createApolloClient = () => {
   const authMiddleware = new ApolloLink((operation, forward) => {
     return new Observable(observer => {
       const token = storage.getString('authToken');
-      console.log('Current auth token:', token);
+  
           // Add the authorization to the headers
           operation.setContext({
             headers: {

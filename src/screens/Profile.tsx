@@ -33,7 +33,7 @@ const Profile = ({ navigation }: ProfileScreenProps) => {
 
     const { user } = useUserStore()
 
-    console.log('User in Profile:', user)
+    
 
 
     const renderHeader = () => {

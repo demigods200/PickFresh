@@ -1,18 +1,15 @@
+import { StackScreenProps } from "@react-navigation/stack";
 import moment from "moment";
+import React, { useEffect, useState } from "react";
 import { Image, ScrollView, Text, TouchableOpacity, View } from "react-native";
 import MIcons from 'react-native-vector-icons/MaterialCommunityIcons';
-import fruitData from '../api/mockData';
 import { Button, Spacer } from "../components/atoms";
 import functions from "../functions";
+import userService from "../services/userService";
 import { config } from "../themes/_config";
-import { DiscoverScreenProps } from "../types/navigation";
+import { BrowseStackParamList } from "../types/navigation";
 
-
-const mockComments = [
-    { name: 'John Doe', comment: 'Great product!', rating: 5 },
-    { name: 'Jane Smith', comment: 'Not bad, but could be better.', rating: 3 },
-    { name: 'Alice Johnson', comment: 'I love it! Will buy again.', rating: 4 },
-]
+type ProductDetailScreenProps = StackScreenProps<BrowseStackParamList, 'ProductDetails'>;
 
 type ProductItemType = {
     __typename?: string;
@@ -39,7 +36,7 @@ type ProductItemType = {
     } | null
     price: number;
     quantity: number;
-    seller: string;
+    seller: string; // This is now the seller ID
     size: string;
     subCategory: string;
     type: string;
@@ -48,38 +45,42 @@ type ProductItemType = {
     variety: string;
 }
 
+const ProductDetailScreen = ({ route, navigation }: ProductDetailScreenProps) => {
+    const { item, isSeller } = route.params;
+    const [sellerDisplayName, setSellerDisplayName] = useState<string>('Loading...');
 
-const ProductDetailScreen = ({ navigation, route }: DiscoverScreenProps) => {
+    // Fetch seller display name when component mounts
+    useEffect(() => {
+        const fetchSellerName = async () => {
+            try {
+                const displayName = await userService.getSellerDisplayName(item.seller);
+                setSellerDisplayName(displayName);
+            } catch (error) {
+                console.error('Error fetching seller name:', error);
+                setSellerDisplayName('Unknown Seller');
+            }
+        };
 
+        if (item.seller) {
+            fetchSellerName();
+        }
+    }, [item.seller]);
 
-    const id = 'Orange'
-
-    const { item, isSeller }: { item: ProductItemType; isSeller: boolean } = route.params
-    const data = fruitData.allFruits.find(item => item.name === id)
-    const productImage = item?.photos && item?.photos.length > 0 ? functions.convertToUrl(item.photos[0]) : null
-    const fruitImage = { uri: productImage }
+    const fruitImage = { uri: functions.convertToUrl(item.photos[0]) }
     const defaultImage = require('../images/default.png')
+    const pickupSchedule = item.pickupSchedule?.date ? moment(item.pickupSchedule.date).format('MMM DD, YYYY') : '';
 
-    const pickupSchedule = item.pickupSchedule?.date && item.pickupSchedule.repeat ? `${functions.getPickupWeekdays(item.pickupSchedule?.repeat as string, item.pickupSchedule?.date as string)}` : '';
-
-
-    const renderComments = ({ item }) => {
+    const renderPickupSchedule = () => {
+        if (!item.pickupSchedule) return null;
         return (
-            <View style={{ marginBottom: 10 }}>
-                <View style={{ flexDirection: 'row', alignItems: 'center' }}>
-                    <MIcons name='account' size={16} />
-                    <Spacer horizontal size={4} />
-                    <Text style={{ fontSize: 14 }}>{item.name}</Text>
+            <View style={{ flexDirection: 'row', alignItems: 'center' }}>
+                <MIcons name="calendar-clock" size={20} color={config.colors.background} />
+                <Spacer horizontal size={10} />
+                <Text style={{ fontSize: 16 }}>Pickup Time: </Text>
+                <View>
+                    <Text style={{ fontSize: 16, fontWeight: 'bold' }}>{`${moment(item.pickupSchedule.startTime, "HH:mm:ss").format('h:mm A')} - ${moment(item.pickupSchedule.endTime, 'HH:mm:ss').format('h:mm A')}`}</Text>
+                    <Text style={{ fontSize: 16, fontWeight: 'bold' }}>{pickupSchedule}</Text>
                 </View>
-                <View style={{ flexDirection: 'row', alignItems: 'center' }}>
-                    <MIcons name='star' size={14} color='orange' />
-                    <Spacer horizontal size={4} />
-                    <Text style={{ fontSize: 12 }}>{item.rating.toFixed(1)}</Text>
-                </View>
-                <Spacer size={4} />
-                <Text style={{ fontSize: 14 }}>{item.comment}</Text>
-                <Spacer size={4} />
-                <View style={{ backgroundColor: config.colors.lightGray, height: 1 }} />
             </View>
         )
     }
@@ -104,7 +105,7 @@ const ProductDetailScreen = ({ navigation, route }: DiscoverScreenProps) => {
                 <TouchableOpacity style={{ flexDirection: 'row', alignItems: 'center' }} onPress={() => { }}>
                     <MIcons name='account' size={20} color={config.colors.background} />
                     <Spacer horizontal size={10} />
-                    <Text style={{ fontSize: 16 }}>{item?.seller}</Text>
+                    <Text style={{ fontSize: 16 }}>{sellerDisplayName}</Text>
                 </TouchableOpacity>
                 <Spacer size={10} />
                 {/* <View style={{ flexDirection: 'row', alignItems: 'center' }}>
@@ -144,7 +145,7 @@ const ProductDetailScreen = ({ navigation, route }: DiscoverScreenProps) => {
                 <View style={{ flexDirection: 'row', alignItems: 'center' }}>
                     <MIcons name='star' size={15} color='orange' />
                     <MIcons name='star' size={15} color='orange' />
-                    <MIcons name='star' size={15} color='orange' />
+                    <MIcons name='orange' size={15} color='orange' />
                     <MIcons name='star' size={15} color='orange' />
                     <Spacer horizontal size={5} />
                     <Text style={{ fontSize: 14 }}>4.6</Text>
@@ -155,7 +156,7 @@ const ProductDetailScreen = ({ navigation, route }: DiscoverScreenProps) => {
                     <MIcons name='star' size={15} color='orange' />
                     <MIcons name='star' size={15} color='orange' />
                     <MIcons name='star' size={15} color='orange' />
-                    <Spacer horizontal size={5} />
+                    <Spacer horizontal size={15} color='orange' />
                     <Text style={{ fontSize: 14 }}>3.5</Text>
                 </View>
                 <Spacer size={5} />
@@ -170,7 +171,7 @@ const ProductDetailScreen = ({ navigation, route }: DiscoverScreenProps) => {
                     <Text style={{ fontSize: 14 }}>5</Text>
                 </View> */}
                 <Spacer />
-                {isSeller ? <Button mode="dark" title="Edit Product" onPress={() => functions.comingSoon()} /> : <Button mode="green" title="Pickup" onPress={() => navigation.navigate('PayScreen', { name: item.name, variety: item.variety, price: item.price, quantity: item.quantity, unit: item.unit, stocks: item.bagsAvailable, size: item.size, image: item.photos[0], pickupSchedule: item.pickupSchedule })} />}
+                {isSeller ? <Button mode="dark" title="Edit Product" onPress={() => navigation.navigate('AddProduct', { mode: 'edit', productId: item.id })} /> : <Button mode="green" title="Pickup" onPress={() => navigation.navigate('PayScreen', { productId: item.id, sellerId: item.seller, name: item.name, variety: item.variety, price: item.price, quantity: item.quantity, unit: item.unit, stocks: item.bagsAvailable, size: item.size, image: item.photos[0], pickupSchedule: item.pickupSchedule || { date: '', endTime: '', startTime: '', repeat: '', __typename: 'PickupSchedule' } })} />}
                 <Spacer size={40} />
             </View>
         </ScrollView>

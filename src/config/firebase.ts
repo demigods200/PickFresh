@@ -19,9 +19,9 @@ export const initializeFirebase = async () => {
     if (!firebase.apps.length) {
       // For React Native Firebase, it automatically initializes from native files
       // We don't need to call initializeApp explicitly as it's done internally
-      console.log('Firebase initialized successfully');
+  
     } else {
-      console.log('Firebase already initialized');
+  
     }
 
     // Configure Google Sign In
@@ -36,7 +36,7 @@ export const initializeFirebase = async () => {
       scopes: ['profile', 'email'], // Requested scopes
     });
 
-    console.log('Google Sign-In configured successfully');
+
     
     return true;
   } catch (error) {

@@ -88,7 +88,7 @@ const mockData: ProductType[] = [
 
 const SellerProducts = ({navigation}) => {
 
-    console.log('@@herere')
+    
     const [query, setQuery] = useState('');
     const [data, setData] = useState(mockData);
 

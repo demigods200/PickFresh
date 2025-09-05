@@ -1,12 +1,12 @@
-import { useQuery } from "@apollo/client";
 import { useEffect, useState } from "react";
 import { ActivityIndicator, FlatList, Image, ImageSourcePropType, StyleSheet, Text, TouchableOpacity, View } from "react-native";
 import MIcons from 'react-native-vector-icons/MaterialCommunityIcons';
-import products from "../api/gaphql/queries/products";
-import fruitData from '../api/mockData';
+import fruitData, { mockProducts } from '../api/mockData';
 import { NoMatches, ProductItem } from "../components/atoms";
 import { config } from "../themes/_config";
 import { DiscoverScreenProps } from "../types/navigation";
+import { useQuery } from '@apollo/client';
+import products from '../api/gaphql/queries/products';
 
 
 type ProductType = {
@@ -77,17 +77,38 @@ const images = {
 const PickPage = ({ navigation, route }: DiscoverScreenProps) => {
     const mockData = fruitData.allFruits
 
-    const { data: productsData, loading, error, refetch } = useQuery(products.GET_PRODUCTS)
+    // Backend API integration with fallback to mock data
+    const { data: productsData, loading, error, refetch } = useQuery(products.GET_PRODUCTS, {
+      errorPolicy: 'all',
+      onError: (error) => {
+        console.warn('PickPage: Backend query failed, falling back to mock data:', error);
+      }
+    });
+    
+    // Fallback to mock data if backend fails or no data
+    const fallbackData = { products: mockProducts };
+    const actualProductsData = productsData || fallbackData;
+    const actualLoading = loading;
+    const actualError = error;
+    
+    // Log data source for debugging
+    useEffect(() => {
+        if (productsData) {
+            console.log('✅ PickPage: Using backend data, products count:', productsData.products?.length);
+        } else {
+            console.log('⚠️ PickPage: Backend data not available, using mock data, products count:', mockProducts.length);
+        }
+    }, [productsData]);
+    
     const [pickProducts, setProducts] = useState<ProductItemType[]>([])
     const { type } = route.params
 
     useEffect(() => {
-        if (productsData?.products) {
-            console.log('Products data:', type)
-            const filteredByType = productsData.products.filter((item: ProductItemType) => item.type.toLowerCase() === type.toLowerCase());
+        if (actualProductsData?.products) {
+            const filteredByType = actualProductsData.products.filter((item: any) => item.type.toLowerCase() === type.toLowerCase());
             setProducts(filteredByType)
         }
-    }, [productsData])
+    }, [type, actualProductsData]) // Depend on both type and data
 
     const renderHeader = () => {
         const defaultImage = require('../images/default.png')
@@ -108,6 +129,7 @@ const PickPage = ({ navigation, route }: DiscoverScreenProps) => {
     }
 
     const renderItem = ({ item }: { item: ProductItemType }) => {
+        const productId = `${item.name}_${item.seller}_${item.type}`;
         return (
             <View style={{ marginHorizontal: 15 }}>
                 <ProductItem
@@ -125,6 +147,7 @@ const PickPage = ({ navigation, route }: DiscoverScreenProps) => {
                     numberOfRates={0}
                     rating={0}
                     variety={item.variety}
+                    productId={productId}
                 />
             </View>
         )
@@ -133,7 +156,7 @@ const PickPage = ({ navigation, route }: DiscoverScreenProps) => {
     return (
         <View style={{ flex: 1 }}>
             {renderHeader()}
-            {loading ? (
+            {actualLoading ? (
                 <View style={{ flex: 1, justifyContent: 'center', alignItems: 'center' }}>
                     <ActivityIndicator size="small" color={config.colors.background} />
                 </View>
