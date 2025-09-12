@@ -7,6 +7,7 @@ import MIcons from 'react-native-vector-icons/MaterialCommunityIcons';
 import userMutations from "../api/gaphql/mutations/user";
 import { Button, Spacer } from "../components/atoms";
 import { signUpWithGoogle } from "../services/firebase";
+import { storage } from "../storage";
 import { config } from "../themes/_config";
 import { ApplicationScreenProps } from "../types/navigation";
 
@@ -277,6 +278,10 @@ const CreateAccountScreen = ({ navigation }: ApplicationScreenProps) => {
 			})
 
 			if (res.data.signInWithFirebase.auth.token) {
+				// ✅ SAVE AUTH TOKEN TO STORAGE
+				storage.set('authToken', res.data.signInWithFirebase.auth.token);
+				console.log('✅ Auth token saved to storage during Google sign-up');
+				
 				// Firebase sign-up successful - user ID will be stored after signin
 				console.log('✅ Google sign-up successful - user ID will be stored after signin');
 				navigation.navigate('Main');

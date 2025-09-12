@@ -55,6 +55,11 @@ const LoginScreen = ({ navigation }: ApplicationScreenProps) => {
 
 			if(res.data.signInWithFirebase.auth.token){
 				console.log("Firebase sign-in success: ", res.data.signInWithFirebase.auth.token);
+				
+				// ✅ SAVE AUTH TOKEN TO STORAGE
+				storage.set('authToken', res.data.signInWithFirebase.auth.token);
+				console.log("✅ Auth token saved to storage");
+				
 				try{
 					const validationRes = await validateToken({
 						variables: {

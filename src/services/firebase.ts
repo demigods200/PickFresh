@@ -136,8 +136,8 @@ export const signUpWithGoogle = async () => {
     const userInfo = await GoogleSignin.signIn();
     console.log('✅ Google sign-in successful:', {
       id: userInfo?.user?.id,
-      email: userInfo?.user?.email,
-      name: userInfo?.user?.name,
+      email: userInfo?.email,
+      name: userInfo?.name,
     });
 
     // Get tokens
