@@ -1,8 +1,10 @@
 import { useEffect, useState } from "react";
-import { ImageSourcePropType, Text, TextInput, TouchableOpacity, View } from "react-native";
+import { Alert, ImageSourcePropType, Text, TextInput, TouchableOpacity, View } from "react-native";
 import { FlatList } from "react-native-gesture-handler";
 import MIcons from 'react-native-vector-icons/MaterialCommunityIcons';
 import { LineBreaker, NoMatches, ProductItem, Spacer } from "../components/atoms";
+import useUserStore from "../store/userStore";
+import { checkEssentialUserInfo, getMissingEssentialFields } from "../utils/validation/profileValidation";
 
 type ProductType = {
     name: string;
@@ -16,86 +18,37 @@ type ProductType = {
     size: string;
 }
 
-const mockData: ProductType[] = [
-    {
-        name: 'Blood Orange',
-        price: 2.99,
-        quantity: 3,
-        unit: 'pcs',
-        image: require('../images/fruits/bloodorange.jpg'),
-        location: 'California',
-        rating: 4.5,
-        size: 'Large',
-        seller: 'Fresh Fruits Co.'
-    },
-    {
-        name: 'Navel Orange',
-        price: 5.99,
-        quantity: 5,
-        unit: 'pcs',
-        image: require('../images/fruits/navel.jpg'),
-        location: 'Florida',
-        rating: 2.5,
-        size: 'Small',
-        seller: 'Fresh Fruits Co.'
-    },
-    {
-        name: 'Valencia Orange',
-        price: 2,
-        quantity: 1,
-        unit: 'kg',
-        image: require('../images/fruits/valencia.jpg'),
-        location: 'California',
-        rating: 3.0,
-        size: 'Medium',
-        seller: 'Fresh Fruits Co.'
-    },
-    {
-        name: 'Blood Orange',
-        price: 2.99,
-        quantity: 3,
-        unit: 'pcs',
-        image: require('../images/fruits/bloodorange.jpg'),
-        location: 'California',
-        rating: 4.5,
-        size: 'Large',
-        seller: 'Fresh Fruits Co.'
-    },
-    {
-        name: 'Navel Orange',
-        price: 5.99,
-        quantity: 5,
-        unit: 'pcs',
-        image: require('../images/fruits/navel.jpg'),
-        location: 'Florida',
-        rating: 2.5,
-        size: 'Small',
-        seller: 'Fresh Fruits Co.'
-    },
-    {
-        name: 'Valencia Orange',
-        price: 2,
-        quantity: 1,
-        unit: 'kg',
-        image: require('../images/fruits/valencia.jpg'),
-        location: 'California',
-        rating: 3.0,
-        size: 'Medium',
-        seller: 'Fresh Fruits Co.'
-    }
-]
-
-
 const SellerProducts = ({navigation}) => {
-
+    const { user } = useUserStore();
     
     const [query, setQuery] = useState('');
-    const [data, setData] = useState(mockData);
 
+    // Validate seller profile on component mount
     useEffect(() => {
-        const filteredData = mockData.filter(item => item.name.toLowerCase().includes(query.toLowerCase().trim()));
-        setData(filteredData)
-    }, [query])
+        console.log('🔍 SellerProducts: User data:', user);
+        console.log('🔍 SellerProducts: Has user?', !!user);
+        
+        if (user) {
+            const hasEssentialInfo = checkEssentialUserInfo(user);
+            console.log('🔍 SellerProducts: Has essential info?', hasEssentialInfo);
+            
+            if (!hasEssentialInfo) {
+                const missingFields = getMissingEssentialFields(user);
+                console.log('🔍 SellerProducts: Missing fields:', missingFields);
+                
+                Alert.alert(
+                    'Complete Your Profile',
+                    `Please complete your profile information to manage products:\n\n• ${missingFields.join('\n• ')}`,
+                    [
+                        {
+                            text: 'Complete Profile',
+                            onPress: () => navigation.navigate('ProfileStack')
+                        }
+                    ]
+                );
+            }
+        }
+    }, [user, navigation]);
 
     const renderSearch = () => {
         return (
@@ -134,8 +87,7 @@ const SellerProducts = ({navigation}) => {
 
     const renderItem = ({ item }: { item: ProductType }) => {
         return (
-
-            <ProductItem fromSeller image={item.image} location={item.location} onPress={() => navigation.navigate('ProductDetails')} price={item.price} quantity={item.quantity} rating={item.rating} size={item.size} title={item.name} unit={item.unit} seller={item.seller} />
+            <ProductItem fromSeller image={item.image} location={item.location} onPress={() => navigation.navigate('ProductDetails', { item: item })} price={item.price} quantity={item.quantity} rating={item.rating} size={item.size} title={item.name} unit={item.unit} seller={item.seller} />
         )
     }
 

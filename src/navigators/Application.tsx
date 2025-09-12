@@ -113,8 +113,8 @@ const ApplicationNavigator = () => {
         // Use getUserId from userStorage instead of complex utils
         const { getUserId } = require('../utils/userStorage');
         const userId = getUserId();
-        setHasToken(!!userId);
-        setIsLoading(false);
+                setHasToken(!!userId);
+                setIsLoading(false);
     }, [])
 
     if (isLoading) {
@@ -203,7 +203,7 @@ const ProfileStackNavigator = () => {
                 animationEnabled: true,
                 gestureEnabled: true,
             }}>
-                <ProfileStack.Screen name="AccountDetails" component={AccountDetails} options={{ title: '', headerLeft: () => modalHeaderLeft(), headerRight: modalHeaderRight, headerShown: true, headerStyle: { backgroundColor: 'white' }, headerTintColor: 'black' }} />
+                <ProfileStack.Screen name="AccountDetails" component={AccountDetails} options={{ title: '', headerLeft: () => modalHeaderLeft(), headerRight: modalHeaderRight, headerShown: false, headerStyle: { backgroundColor: 'white' }, headerTintColor: 'black' }} />
                 <ProfileStack.Screen name="EditDetail" component={EditDetailScreen} options={{ title: '', headerLeft: () => modalHeaderLeft(), headerShown: true, headerStyle: { backgroundColor: 'white' }, headerTintColor: 'black', headerTitleAlign: 'center' }} />
                 <ProfileStack.Screen name="Terms" component={TermsScreen} options={{ title: '', headerLeft: () => modalHeaderLeft(), headerRight: modalHeaderRight, headerShown: true, headerStyle: { backgroundColor: 'white' }, headerTintColor: 'black' }} />
                 <ProfileStack.Screen name="OrderFeedback" component={OrderFeedback} options={{ title: '', headerLeft: () => modalHeaderLeft(), headerRight: modalHeaderRight, headerShown: true, headerStyle: { backgroundColor: 'white' }, headerTintColor: 'black' }} />

@@ -10,11 +10,8 @@ import App from './src/App';
 
 
 if (__DEV__) {
-    // Disable all console logs in debug mode
-    //   console.log = () => {};
-    console.warn = () => { };
-    console.error = () => { };
-    console.info = () => { };
+    // Temporarily enable console logs to debug issues
+    console.log('Debug mode enabled - console logs active');
 }
 
 AppRegistry.registerComponent(appName, () => App);

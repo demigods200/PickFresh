@@ -22,7 +22,7 @@ interface ProductFormData {
     city: string;
     state: string;
     country: string;
-    zipCode: string;
+    zipcode: string;
   };
   pickupSchedule: {
     date: Date | null;
@@ -79,7 +79,7 @@ const initialFormData: ProductFormData = {
     city: '',
     state: '',
     country: '',
-    zipCode: ''
+    zipcode: ''
   },
   pickupSchedule: {
     date: null,
@@ -151,7 +151,7 @@ const useProductStore = create<ProductStore>((set, get) => ({
           city: product.address?.city || '',
           state: product.address?.state || '',
           country: product.address?.country || '',
-          zipCode: product.address?.zipcode || ''
+          zipcode: product.address?.zipcode || ''
         },
         pickupSchedule: {
           date: product.pickupSchedule?.date ? new Date(product.pickupSchedule.date) : null,
@@ -181,6 +181,10 @@ const useProductStore = create<ProductStore>((set, get) => ({
 
   saveProduct: async () => {
     const { mode, formData } = get();
+
+
+    console.log("Product Data to save");
+    console.log(mode, formData);
     set({ isSaving: true });
     
     try {
@@ -194,8 +198,11 @@ const useProductStore = create<ProductStore>((set, get) => ({
         if (!currentProductId) {
           throw new Error('Product ID is required for update');
         }
+
+        console.log("currnetProduct", currentProductId)
         const result = await productService.updateProduct(currentProductId, formData);
 
+        console.log("result", result)
       }
       
       set({ isSaving: false });

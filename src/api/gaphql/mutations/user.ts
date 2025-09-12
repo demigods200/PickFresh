@@ -43,6 +43,10 @@ const SIGN_IN_BY_EMAIL_PASSWORD = gql`
     user {
       id
       email
+      firstName
+      lastName
+      phoneNumber
+      userType
     }
   }
 }
@@ -65,17 +69,25 @@ mutation UpdateUserProfile($input: UpdateUserInput!) {
       firstName
       lastName
       phoneNumber
-      address {
-        street
-        city
-        state
-        country
-        zipcode
-      }
+      userType
+      createdAt
+      updatedAt
     }
   }
+`;
+
+const RESET_PASSWORD = gql`
+mutation ResetPassword($input: ResetPasswordInput!) {
+  resetPassword(input: $input)
+}
+`
+
+const ADD_BANK_ACCOUNT = gql`
+mutation AddBankAccount($bankInfo: BankInput!, $sellerId: String!) {
+  addBankAccount(bankInfo: $bankInfo, sellerId: $sellerId)
+}
 `
 
 
 
-export default { REGISTER_USER, SIGN_IN_WITH_FIREBASE, SIGN_IN_BY_EMAIL_PASSWORD, VALIDATE_TOKEN, UPDATE_USER_PROFILE };
+export default { REGISTER_USER, SIGN_IN_WITH_FIREBASE, SIGN_IN_BY_EMAIL_PASSWORD, VALIDATE_TOKEN, UPDATE_USER_PROFILE, RESET_PASSWORD, ADD_BANK_ACCOUNT };

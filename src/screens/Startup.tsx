@@ -55,7 +55,8 @@ const Startup = () => {
             // Update Zustand store with validated user data
             setUser({
               id: validationRes.data.validateToken.id,
-              email: validationRes.data.validateToken.email
+              email: validationRes.data.validateToken.email,
+              profileImage: ''
             });
             setAuthenticated(true);
             

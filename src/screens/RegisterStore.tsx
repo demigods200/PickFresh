@@ -40,7 +40,7 @@ const CREATE_ACCOUNT_INPUTS = [
 	{ label: 'City', key: 'city', type: 'string' },
 	{ label: 'State', key: 'state', type: 'string' },
 	{ label: 'Country', key: 'country', type: 'string' },
-	{ label: 'Zip Code', key: 'zipCode', type: 'string' },
+	{ label: 'Zip Code', key: 'zipcode', type: 'string' },
     { label: 'Store Description', key: 'description', type: 'string' },
 ]
 
@@ -56,7 +56,7 @@ type ProfileInput = {
 	city: string;
 	state: string;
 	country: string;
-	zipCode: string;
+	zipcode: string;
 	gender: 'MALE' | 'FEMALE' | '';
 
 }
@@ -74,7 +74,7 @@ const RegisterStore = ({ navigation }: ProfileScreenProps) => {
 		city: "",
 		state: "",
 		country: "",
-		zipCode: "",
+		zipcode: "",
 		gender: '',
 
 	});

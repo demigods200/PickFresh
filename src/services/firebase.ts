@@ -1,11 +1,11 @@
 import auth from '@react-native-firebase/auth';
 import { GoogleSignin, statusCodes } from '@react-native-google-signin/google-signin';
-import { initializeFirebase } from '../config/firebase';
+import { initializeFirebase, WEB_CLIENT_ID } from '../config/firebase';
 
 // Initialize Firebase Auth
 export const initFirebase = async () => {
   await initializeFirebase();
-  // GoogleSignin is now configured in initializeFirebase()
+  // GoogleSignin is configured in firebase.ts
 };
 
 // Sign in with email and password
@@ -93,37 +93,117 @@ export const signInWithGoogle = async () => {
   }
 };
 
-// Sign up with Google (same as sign-in for Google, as it handles both operations)
+// Enhanced Google Sign-In with better error diagnostics
 export const signUpWithGoogle = async () => {
-
-  try{
-    await GoogleSignin.hasPlayServices({ showPlayServicesUpdateDialog: true });
-    console.log('Google Play Services are available, proceeding with sign-up...');
-    try{
-      await GoogleSignin.signIn();
+  console.log('🚀 Starting Google sign-up process...');
   
-      const { idToken } = await GoogleSignin.getTokens();
-
-      if(!idToken) {
-        throw new Error('Failed to get ID token from Google Sign In');
-      }
-
-      const googleCredential = auth.GoogleAuthProvider.credential(idToken);
-      const userCredential = await auth().signInWithCredential(googleCredential);
-
-      const token = await userCredential.user.getIdToken();
-      
-      return token;
-     
-    }catch (error) {
-      console.log('Google sign-up error!!!:', error);
-      throw error;
+  try {
+    // First, sign out any existing user to avoid conflicts
+    try {
+      await GoogleSignin.signOut();
+      console.log('✅ Previous user signed out');
+    } catch (signOutError) {
+      console.log('ℹ️ No previous user to sign out');
     }
-  }catch (error) {
-    console.log('Google Sign-in hasplayServices:', error);
-    throw new Error('Google sign-up failed: hasPlayedServices error');
+
+    // Check Google Play Services
+    console.log('🔍 Checking Google Play Services...');
+    try {
+      await GoogleSignin.hasPlayServices({ 
+        showPlayServicesUpdateDialog: true 
+      });
+      console.log('✅ Google Play Services are available');
+    } catch (playServicesError: any) {
+      console.error('❌ Google Play Services error:', playServicesError);
+      throw new Error('Google Play Services not available or outdated. Please update Google Play Services.');
+    }
+
+    // Log current configuration for debugging
+    console.log('🔧 Current Google Sign-In Configuration:');
+    console.log('  - WebClientId:', WEB_CLIENT_ID);
+    console.log('  - Package Name: app.pickfresh.mobiledev');
+    
+    // Get device/emulator info for debugging
+    try {
+      const currentUser = await GoogleSignin.getCurrentUser();
+      console.log('👤 Current signed-in user:', currentUser?.user?.email || 'None');
+    } catch (error) {
+      console.log('👤 No current user signed in');
+    }
+
+    // Attempt Google Sign-in
+    console.log('📱 Attempting Google sign-in...');
+    const userInfo = await GoogleSignin.signIn();
+    console.log('✅ Google sign-in successful:', {
+      id: userInfo?.user?.id,
+      email: userInfo?.user?.email,
+      name: userInfo?.user?.name,
+    });
+
+    // Get tokens
+    console.log('🔑 Getting tokens...');
+    const { idToken, accessToken } = await GoogleSignin.getTokens();
+    
+    if (!idToken) {
+      throw new Error('Failed to get ID token from Google Sign In');
+    }
+    console.log('✅ Tokens retrieved successfully');
+
+    // Create Firebase credential
+    console.log('🔐 Creating Firebase credential...');
+    const googleCredential = auth.GoogleAuthProvider.credential(idToken, accessToken);
+    
+    // Sign in with Firebase
+    console.log('🔥 Signing in with Firebase...');
+    const userCredential = await auth().signInWithCredential(googleCredential);
+    console.log('✅ Firebase sign-in successful:', userCredential.user.uid);
+
+    // Get Firebase ID token
+    const firebaseToken = await userCredential.user.getIdToken();
+    console.log('✅ Firebase token obtained');
+    
+    return firebaseToken;
+  } catch (error: any) {
+    console.error('❌ Google sign-up error details:', {
+      code: error.code,
+      message: error.message,
+      stack: error.stack
+    });
+    
+    // Enhanced error handling with specific diagnostics
+    if (error.code === statusCodes.SIGN_IN_CANCELLED) {
+      throw new Error('Google sign-in was cancelled by user');
+    } else if (error.code === statusCodes.IN_PROGRESS) {
+      throw new Error('Google sign-in already in progress');
+    } else if (error.code === statusCodes.PLAY_SERVICES_NOT_AVAILABLE) {
+      throw new Error('Google Play Services not available. Please install or update Google Play Services.');
+    } else if (error.message?.includes('DEVELOPER_ERROR') || error.code === '10') {
+      // This is the most common issue for cross-environment problems
+      console.error('🔧 DEVELOPER_ERROR detected - Configuration issue!');
+      console.error('🔧 This usually means:');
+      console.error('   1. SHA-1 fingerprint not registered in Firebase');
+      console.error('   2. Package name mismatch');
+      console.error('   3. Wrong google-services.json file');
+      console.error('🔧 To fix this issue:');
+      console.error('   1. Run: cd android && gradlew signingReport');
+      console.error('   2. Copy the SHA-1 fingerprint for "debug" config');
+      console.error('   3. Add it to Firebase Console > Project Settings > Android App');
+      console.error('   4. Download new google-services.json and replace both files');
+      console.error('   5. Clean build: cd android && gradlew clean');
+      
+      throw new Error('Configuration Error: SHA-1 fingerprint not registered in Firebase. Check console logs for detailed fix instructions.');
+    } else if (error.code === '12500') {
+      throw new Error('Sign-in configuration error. Please check Firebase project settings.');
+    } else if (error.code === '12501') {
+      throw new Error('Sign-in cancelled or failed. Please try again.');
+    } else if (error.code === '7') {
+      throw new Error('Network error. Please check your internet connection.');
+    }
+    
+    // For unknown errors, provide the error code for debugging
+    const errorMsg = `Google Sign-In failed${error.code ? ` (Code: ${error.code})` : ''}: ${error.message || 'Unknown error'}`;
+    throw new Error(errorMsg);
   }
- 
 };
 
 // Get current user's ID token

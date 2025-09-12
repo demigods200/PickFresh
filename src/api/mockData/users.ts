@@ -11,7 +11,7 @@ export interface MockUser {
     city: string;
     state: string;
     country: string;
-    zipCode: string;
+    zipcode: string;
   };
 }
 
@@ -29,7 +29,7 @@ export const mockUsers: MockUser[] = [
       city: 'Test City',
       state: 'TS',
       country: 'USA',
-      zipCode: '12345'
+      zipcode: '12345'
     }
   }
 ];

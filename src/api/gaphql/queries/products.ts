@@ -71,4 +71,20 @@ query GetProduct($id: String!) {
 }
 `
 
-export default { GET_PRODUCTS, GET_PRODUCT };
+const GET_PRODUCT_FEEDBACKS = gql`
+query Feedback($productId: String!) {
+  feedbacks(productId: $productId) {
+    id
+    pickupExperience
+    freshness
+    flavor
+    comment
+    productId
+    sellerId
+    createdAt
+    updatedAt
+  }
+}
+`
+
+export default { GET_PRODUCTS, GET_PRODUCT, GET_PRODUCT_FEEDBACKS };

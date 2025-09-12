@@ -35,9 +35,21 @@ export const CREATE_PRODUCT = gql`
   }
 `;
 
+export const CREATE_FEEDBACK = gql`
+mutation CreateFeedback($input: CreateFeedbackDto!) {
+  createFeedback(input: $input) {
+    id
+    pickupExperience
+    freshness
+    flavor
+    comment
+  }
+}
+`
+
 export const UPDATE_PRODUCT = gql`
-  mutation UpdateProduct($id: String!, $input: UpdateProductInput!) {
-    updateProduct(id: $id, input: $input) {
+  mutation UpdateProduct($updateProductId: ID!, $input: UpdateProductInput!) {
+    updateProduct(id: $updateProductId, input: $input) {
       id
       name
       photos

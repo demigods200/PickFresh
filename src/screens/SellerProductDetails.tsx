@@ -381,7 +381,7 @@ const SellerProductDetails = ({ navigation, route }: ProfileScreenProps) => {
 
                 <DateTimePickerModal isVisible={showDatePicker} mode='datetime' onConfirm={handleConfirm} onCancel={() => setShowDatePicker(false)} minimumDate={new Date} />
                 <Spacer size={50} />
-                <Button title='Update Product' onPress={() => navigation.goBack()} mode='green' />
+                <Button title='Update Product' onPress={() => navigation.pop(2)} mode='green' />
                 <Spacer size={5} />
                 <Button title='Delete Product' onPress={() => navigation.goBack()} mode='red' />
 

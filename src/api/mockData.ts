@@ -11,7 +11,7 @@ export const mockProducts = [
       city: 'Reseda',
       state: 'CA',
       country: 'USA',
-      zipCode: '91335'
+      zipcode: '91335'
     },
     price: 1200,
     quantity: 3,
@@ -42,7 +42,7 @@ export const mockProducts = [
       city: 'Winnetka',
       state: 'CA',
       country: 'USA',
-      zipCode: '91306'
+      zipcode: '91306'
     },
     price: 1000,
     quantity: 5,
@@ -73,7 +73,7 @@ export const mockProducts = [
       city: 'Winnetka',
       state: 'CA',
       country: 'USA',
-      zipCode: '91306'
+      zipcode: '91306'
     },
     price: 800,
     quantity: 4,
@@ -106,7 +106,7 @@ export const mockProducts = [
       city: 'Reseda',
       state: 'CA',
       country: 'USA',
-      zipCode: '91335'
+      zipcode: '91335'
     },
     price: 3500,
     quantity: 2,
@@ -137,7 +137,7 @@ export const mockProducts = [
       city: 'Winnetka',
       state: 'CA',
       country: 'USA',
-      zipCode: '91306'
+      zipcode: '91306'
     },
     price: 3000,
     quantity: 3,
@@ -168,7 +168,7 @@ export const mockProducts = [
       city: 'Winnetka',
       state: 'CA',
       country: 'USA',
-      zipCode: '91306'
+      zipcode: '91306'
     },
     price: 2800,
     quantity: 2,
@@ -201,7 +201,7 @@ export const mockProducts = [
       city: 'Reseda',
       state: 'CA',
       country: 'USA',
-      zipCode: '91335'
+      zipcode: '91335'
     },
     price: 2500,
     quantity: 4,
@@ -232,7 +232,7 @@ export const mockProducts = [
       city: 'Winnetka',
       state: 'CA',
       country: 'USA',
-      zipCode: '91306'
+      zipcode: '91306'
     },
     price: 2200,
     quantity: 3,
@@ -265,7 +265,7 @@ export const mockProducts = [
       city: 'Reseda',
       state: 'CA',
       country: 'USA',
-      zipCode: '91335'
+      zipcode: '91335'
     },
     price: 4000,
     quantity: 3,
@@ -296,7 +296,7 @@ export const mockProducts = [
       city: 'Winnetka',
       state: 'CA',
       country: 'USA',
-      zipCode: '91306'
+      zipcode: '91306'
     },
     price: 3800,
     quantity: 2,
@@ -329,7 +329,7 @@ export const mockProducts = [
       city: 'Fresno',
       state: 'CA',
       country: 'USA',
-      zipCode: '93710'
+      zipcode: '93710'
     },
     price: 2800,
     quantity: 4,
@@ -360,7 +360,7 @@ export const mockProducts = [
       city: 'Modesto',
       state: 'CA',
       country: 'USA',
-      zipCode: '95350'
+      zipcode: '95350'
     },
     price: 3200,
     quantity: 3,
@@ -393,7 +393,7 @@ export const mockProducts = [
       city: 'Stockton',
       state: 'CA',
       country: 'USA',
-      zipCode: '95202'
+      zipcode: '95202'
     },
     price: 4500,
     quantity: 2,
@@ -426,7 +426,7 @@ export const mockProducts = [
       city: 'Riverside',
       state: 'CA',
       country: 'USA',
-      zipCode: '92501'
+      zipcode: '92501'
     },
     price: 1800,
     quantity: 5,
@@ -459,7 +459,7 @@ export const mockProducts = [
       city: 'Fallbrook',
       state: 'CA',
       country: 'USA',
-      zipCode: '92028'
+      zipcode: '92028'
     },
     price: 3500,
     quantity: 4,
@@ -492,7 +492,7 @@ export const mockProducts = [
       city: 'Sacramento',
       state: 'CA',
       country: 'USA',
-      zipCode: '95814'
+      zipcode: '95814'
     },
     price: 2200,
     quantity: 3,
@@ -525,7 +525,7 @@ export const mockProducts = [
       city: 'Bakersfield',
       state: 'CA',
       country: 'USA',
-      zipCode: '93301'
+      zipcode: '93301'
     },
     price: 2600,
     quantity: 3,
@@ -558,7 +558,7 @@ export const mockProducts = [
       city: 'Patterson',
       state: 'CA',
       country: 'USA',
-      zipCode: '95363'
+      zipcode: '95363'
     },
     price: 2400,
     quantity: 2,
@@ -591,7 +591,7 @@ export const mockProducts = [
       city: 'Visalia',
       state: 'CA',
       country: 'USA',
-      zipCode: '93291'
+      zipcode: '93291'
     },
     price: 2000,
     quantity: 4,
@@ -624,7 +624,7 @@ export const mockProducts = [
       city: 'Indio',
       state: 'CA',
       country: 'USA',
-      zipCode: '92201'
+      zipcode: '92201'
     },
     price: 2200,
     quantity: 3,
@@ -657,7 +657,7 @@ export const mockProducts = [
       city: 'Oceanside',
       state: 'CA',
       country: 'USA',
-      zipCode: '92054'
+      zipcode: '92054'
     },
     price: 1800,
     quantity: 2,

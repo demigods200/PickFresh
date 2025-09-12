@@ -66,7 +66,7 @@ const SellerOrderDetails = ({ route, navigation }: ProfileScreenProps) => {
                 <Text style={{ fontSize: 14, fontWeight: 'bold' }}>Phone: 123-456-7890</Text>
                 <Spacer size={5} />
                 <Text style={{ fontSize: 16, textAlign: 'right' }}>{`x ${data?.quantity}`}</Text>
-                <Text style={{ fontSize: 16, textAlign: 'right', fontWeight: 'bold' }}>{`Total: $${((data?.price || 0) * (data?.quantity || 0)).toFixed(2)}`}</Text>
+                <Text style={{ fontSize: 16, textAlign: 'right', fontWeight: 'bold' }}>{`Total: $${((data?.price || 0) / 100 * (data?.quantity || 0)).toFixed(2)}`}</Text>
                 <Spacer />
                 <View style={{ flexDirection: 'row', alignSelf: 'center' }}>
                     <Text style={{fontSize: 14, color: config.colors.background }}>Confirmation Code:</Text>

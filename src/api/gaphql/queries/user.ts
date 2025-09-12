@@ -8,7 +8,7 @@ query Profile {
       country
       state
       street
-      zipCode
+      zipcode
     }
     contact {
       email
@@ -27,14 +27,21 @@ query Profile {
 }
 `;
 
+// profile image is not included in the query yet
 const GET_USER_BY_ID = gql`
 query User($input: UserQueryInput!) {
   user(input: $input) {
-    lastName
+    id
+    email
     firstName
+    lastName
+    phoneNumber
+    userType
   }
 }
 `;
+
+
 
 export default {
   GET_USER_PROFILE,

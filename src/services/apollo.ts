@@ -38,8 +38,8 @@ export const createApolloClient = () => {
 
   // Return the client with auth middleware
   return new ApolloClient({
-    // link: from([authMiddleware, httpLink]),
-    link: new HttpLink({ uri: 'https://pickfresh.ngrok.app/graphql' }),
+    link: ApolloLink.from([authMiddleware, httpLink]),
+    // link: new HttpLink({ uri: 'https://pickfresh.ngrok.app/graphql' }),
     cache: new InMemoryCache(),
     defaultOptions: {
       watchQuery: {

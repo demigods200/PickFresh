@@ -1,12 +1,12 @@
+import { useQuery } from '@apollo/client';
 import { useEffect, useState } from "react";
 import { ActivityIndicator, FlatList, Image, ImageSourcePropType, StyleSheet, Text, TouchableOpacity, View } from "react-native";
 import MIcons from 'react-native-vector-icons/MaterialCommunityIcons';
+import products from '../api/gaphql/queries/products';
 import fruitData, { mockProducts } from '../api/mockData';
 import { NoMatches, ProductItem } from "../components/atoms";
 import { config } from "../themes/_config";
 import { DiscoverScreenProps } from "../types/navigation";
-import { useQuery } from '@apollo/client';
-import products from '../api/gaphql/queries/products';
 
 
 type ProductType = {
@@ -29,7 +29,7 @@ type ProductItemType = {
         street: string;
         city: string;
         state: string;
-        zipCode: string;
+        zipcode: string;
         country: string;
     } | null;
     bagsAvailable: number;

@@ -9,9 +9,13 @@
     "java.configuration.updateBuildConfiguration": "disabled",
     "CodeGPT.apiKey": "OpenAI",
     "[typescriptreact]": {
-        "editor.defaultFormatter": "vscode.typescript-language-features"
+        "editor.defaultFormatter": "esbenp.prettier-vscode"
     },
     "[typescript]": {
         "editor.defaultFormatter": "rvest.vs-code-prettier-eslint"
-    }
+    },
+    "[json]": {
+        "editor.defaultFormatter": "vscode.json-language-features"
+    },
+    "postman.settings.dotenv-detection-notification-visibility": false
 }

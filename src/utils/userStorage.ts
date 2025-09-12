@@ -1,50 +1,180 @@
-// userStorage.ts - Simple MMKV-based user ID management
+import { create } from 'zustand';
+import userService from '../services/userService';
 import { storage } from '../storage';
 
-export const saveUserId = (userId: string) => {
-  storage.set('userId', userId);
-};
+interface BankInformation {
+    accountNumber?: string;
+    routingNumber?: string;
+    bankName?: string;
+    accountHolderName?: string;
+}
 
-export const getUserId = (): string | null => {
-  const userId = storage.getString('userId');
-  return userId || null;
-};
+interface StoreInformation {
+    storeName?: string;
+    storeDescription?: string;
+    storeAddress?: string;
+    storePhone?: string;
+    storeEmail?: string;
+}
+
+interface User {
+    id: string;
+    email: string;
+    firstName?: string;
+    lastName?: string;
+    phoneNumber?: string;
+    profileImage?: string;
+    address?: unknown;
+    userType?: 'buyer' | 'seller' | 'admin';
+    bankInformation?: BankInformation;
+    storeInformation?: StoreInformation;
+}
+
+interface UserStore {
+    user: User | null;
+    isAuthenticated: boolean;
+    isLoading: boolean;
+    setUser: (user: User) => void;
+    updateUser: (updates: Partial<User>) => void;
+    updateBankInformation: (bankInfo: BankInformation) => void;
+    updateStoreInformation: (storeInfo: StoreInformation) => void;
+    clearUser: () => void;
+    setAuthenticated: (authenticated: boolean) => void;
+    setLoading: (loading: boolean) => void;
+    logout: () => Promise<void>;
+}
+
+export const saveUserId = (userId: string) => {
+    storage.set('userId', userId);
+}
 
 export const clearUserId = () => {
-  storage.delete('userId');
-};
+    storage.delete('userId');
+}
 
-export const hasUserId = (): boolean => {
-  const userId = storage.getString('userId');
-  return !!userId;
-};
+export const getUserId = () => {
+    return storage.getString('userId');
+}
 
-// User profile info functions
-export const saveUserInfo = (userInfo: {
-  firstName: string;
-  lastName: string;
-  email: string;
-  phoneNumber: string;
-}) => {
-  storage.set('userFirstName', userInfo.firstName);
-  storage.set('userLastName', userInfo.lastName);
-  storage.set('userEmail', userInfo.email);
-  storage.set('userPhoneNumber', userInfo.phoneNumber);
-};
+const useUserStore = create<UserStore>((set) => ({
+    user: null,
+    isAuthenticated: false,
+    isLoading: false,
+    
+    setUser: (user: User) => {
+        // Store user ID using the simple utility
+        if (user?.id) {
+            saveUserId(user.id);
+        }
+        
+        // Update Zustand state
+        set({ user });
+    },
 
-export const getUserInfo = () => {
-  const userInfo = {
-    firstName: storage.getString('userFirstName') || '',
-    lastName: storage.getString('userLastName') || '',
-    email: storage.getString('userEmail') || '',
-    phoneNumber: storage.getString('userPhoneNumber') || '',
-  };
-  return userInfo;
-};
+    updateUser: (updates: Partial<User>) => {
+        set((state) => ({
+            user: state.user ? { ...state.user, ...updates } : null
+        }));
+    },
 
-export const clearUserInfo = () => {
-  storage.delete('userFirstName');
-  storage.delete('userLastName');
-  storage.delete('userEmail');
-  storage.delete('userPhoneNumber');
-};
+    updateBankInformation: (bankInfo: BankInformation) => {
+        set((state) => ({
+            user: state.user ? { 
+                ...state.user, 
+                bankInformation: { ...state.user.bankInformation, ...bankInfo }
+            } : null
+        }));
+    },
+
+    updateStoreInformation: (storeInfo: StoreInformation) => {
+        set((state) => ({
+            user: state.user ? { 
+                ...state.user, 
+                storeInformation: { ...state.user.storeInformation, ...storeInfo }
+            } : null
+        }));
+    },
+    
+    clearUser: () => set({ user: null, isAuthenticated: false }),
+    setAuthenticated: (authenticated: boolean) => set({ isAuthenticated: authenticated }),
+    setLoading: (loading: boolean) => set({ isLoading: loading }),
+
+    // Fetch complete user data after login
+    fetchAndStoreUserData: async (userId: string) => {
+        try {
+            console.log('🔄 UserStore: Fetching complete user data for ID:', userId);
+            const userData = await userService.getUserById(userId);
+            
+            if (userData) {
+                console.log('✅ UserStore: Complete user data received:', userData);
+                set({
+                    user: {
+                        id: userId,
+                        email: userData.email,
+                        firstName: userData.firstName,
+                        lastName: userData.lastName,
+                        phoneNumber: userData.phoneNumber,
+                        userType: userData.userType,
+                        // profileImage: userData.profileImage, // Commented out as per user request
+                        address: userData.address,
+                    },
+                    isAuthenticated: true,
+                    isLoading: false
+                });
+                console.log('✅ UserStore: User data stored successfully');
+            } else {
+                console.log('❌ UserStore: No user data found for ID:', userId);
+                // Still set basic info if complete data not available
+                set({
+                    user: {
+                        id: userId,
+                        email: '', // Will be set from login response
+                        firstName: '',
+                        lastName: '',
+                        phoneNumber: '',
+                        userType: undefined
+                    },
+                    isAuthenticated: true,
+                    isLoading: false
+                });
+            }
+        } catch (error) {
+            console.error('❌ UserStore: Error fetching user data:', error);
+            // Set basic info even if fetch fails
+            set({
+                user: {
+                    id: userId,
+                    email: '', // Will be set from login response
+                    firstName: '',
+                    lastName: '',
+                    phoneNumber: '',
+                    userType: undefined
+                },
+                isAuthenticated: true,
+                isLoading: false
+            });
+        }
+    },
+
+    logout: async () => {
+        try {
+            // Clear user ID using the simple utility
+            clearUserId();
+            
+            // Clear auth token from storage
+            const { storage } = await import('../storage');
+            storage.delete('authToken');
+            
+            // Clear Zustand state
+            set({ 
+                user: null, 
+                isAuthenticated: false,
+                isLoading: false 
+            });
+        } catch (error) {
+            console.error('Logout error:', error);
+        }
+    }
+}));
+
+export default useUserStore;    

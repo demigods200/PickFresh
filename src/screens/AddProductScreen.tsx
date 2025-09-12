@@ -13,6 +13,7 @@ import useUserStore from '../store/userStore';
 import { config } from '../themes/_config';
 import { ProfileScreenProps } from '../types/navigation';
 import { getUserId } from '../utils/userStorage';
+import { checkEssentialUserInfo, getMissingEssentialFields } from '../utils/validation/profileValidation';
 
 const subCategories = [
     { label: '🍊 Citrus', value: 'citrus' },
@@ -197,6 +198,7 @@ const AddProductScreen = ({ navigation, route }: ProfileScreenProps) => {
     const mode = routeParams?.mode || 'create';
     const productId = routeParams?.productId;
 
+    console.log("Edit product id", productId);
     // Zustand store
     const {
         mode: storeMode,
@@ -278,7 +280,7 @@ const AddProductScreen = ({ navigation, route }: ProfileScreenProps) => {
         city: formData.address.city || '',
         state: formData.address.state || '',
         country: formData.address.country || '',
-        zipCode: formData.address.zipCode || ''
+        zipcode: formData.address.zipcode || ''
     });
 
     const [photos, setPhotos] = useState<{ uri: string | undefined; type: string; name: string }[]>(formData.photos || []);
@@ -391,7 +393,7 @@ const AddProductScreen = ({ navigation, route }: ProfileScreenProps) => {
                     city: getComponent('locality'),
                     state: getComponent('administrative_area_level_1'),
                     country: getComponent('country'),
-                    zipCode: getComponent('postal_code'),
+                    zipcode: getComponent('postal_code'),
                 });
             } else {
                 console.warn('Failed to get address:', data.status);
@@ -421,6 +423,44 @@ const AddProductScreen = ({ navigation, route }: ProfileScreenProps) => {
     }, [type]);
 
     const handleAddProduct = async () => {
+        // Validate essential user info before adding product
+        const { user } = useUserStore.getState();
+        console.log('🔍 AddProductScreen: User data for validation:', user);
+        
+        if (!checkEssentialUserInfo(user)) {
+            const missingFields = getMissingEssentialFields(user);
+            console.log('❌ AddProductScreen: Missing fields:', missingFields);
+            Alert.alert(
+                'Profile Incomplete',
+                `Please complete your profile first. Missing: ${missingFields.join(', ')}.`,
+                [
+                    { text: 'Cancel', style: 'cancel' },
+                    { text: 'Complete Profile', onPress: () => {
+                        console.log('🚀 AddProductScreen: Attempting to navigate to AccountDetails');
+                        console.log('🚀 AddProductScreen: Navigation object:', navigation);
+                        console.log('🚀 AddProductScreen: Available routes:', navigation.getState()?.routes);
+                        try {
+                            // Navigate to root level first, then to Profile tab, then to AccountDetails
+                            navigation.getParent()?.navigate('ProfileStack', { screen: 'AccountDetails' });
+                            console.log('✅ AddProductScreen: Navigation command sent successfully');
+                        } catch (error) {
+                            console.error('❌ AddProductScreen: Navigation error:', error);
+                            // Fallback: try direct navigation
+                            try {
+                                navigation.navigate('ProfileStack', { screen: 'AccountDetails' });
+                                console.log('✅ AddProductScreen: Fallback navigation succeeded');
+                            } catch (fallbackError) {
+                                console.error('❌ AddProductScreen: Fallback navigation also failed:', fallbackError);
+                            }
+                        }
+                    }}
+                ]
+            );
+            return;
+        }
+        
+        console.log('✅ AddProductScreen: User validation passed');
+
         const values = Object.values(location);
         const hasAtLeastOneValue = values.some(val => val && String(val).trim() !== '');
         if (listingName.trim() === '' || mainCategory === null || subCategory === null || type === null || description.trim() === '' || photos.length === 0 || !hasAtLeastOneValue || (wholeValue === 0 && centsValue === 0) || quantity.trim() === '' || unit === null || size === null || bagsAvailable.trim() === '' || date === null || startTime === null || endTime === null) {
@@ -749,7 +789,7 @@ const AddProductScreen = ({ navigation, route }: ProfileScreenProps) => {
                 <View style={{ position: 'relative' }}>
                     <GooglePlacesAutocomplete
                         ref={placesRef}
-                        placeholder='Search'
+                        placeholder='Street Number, Route, City, State, Country, Zip Code'
                         fetchDetails={true}
                         onPress={(data, details = null) => {
                             const getComponent = (type) =>
@@ -760,7 +800,7 @@ const AddProductScreen = ({ navigation, route }: ProfileScreenProps) => {
                             const city = getComponent('locality');
                             const state = getComponent('administrative_area_level_1');
                             const country = getComponent('country');
-                            const zipCode = getComponent('postal_code');
+                            const zipcode = getComponent('postal_code');
 
                             const street = `${streetNumber} ${route}`.trim();
 
@@ -770,7 +810,7 @@ const AddProductScreen = ({ navigation, route }: ProfileScreenProps) => {
                             if (!city) missingFields.push('City');
                             if (!state) missingFields.push('State');
                             if (!country) missingFields.push('Country');
-                            if (!zipCode) missingFields.push('Zip Code');
+                            if (!zipcode) missingFields.push('Zip Code');
 
                             if (missingFields.length > 0) {
                                 showCustomAlert(
@@ -791,7 +831,7 @@ const AddProductScreen = ({ navigation, route }: ProfileScreenProps) => {
                                 city,
                                 state,
                                 country,
-                                zipCode,
+                                zipcode,
                             });
                         }}
                         query={
@@ -811,17 +851,19 @@ const AddProductScreen = ({ navigation, route }: ProfileScreenProps) => {
                                 borderColor: '#ccc',
                                 padding: 8,
                                 borderRadius: 6,
-                                fontSize: 16,
+                                fontSize: 14,
+                                zIndex: 10000,
                             },
                             textInputContainer: {
                                 borderTopWidth: 0,
                                 borderBottomWidth: 0,
+                                zIndex: 10000,
                             },
                             listView: {
                                 position: 'absolute',
                                 top: 50,
-
-                                elevation: 5,
+                                zIndex: 10000,
+                                elevation: 10,
                                 backgroundColor: 'white',
                                 borderWidth: 1,
                                 borderColor: '#ccc',
@@ -837,7 +879,7 @@ const AddProductScreen = ({ navigation, route }: ProfileScreenProps) => {
 
                 <Button title='Use Current Location' onPress={() => {
 
-                    const fullAddress = `${location.street}, ${location.city}, ${location.state}, ${location.zipCode}, ${location.country}`;
+                    const fullAddress = `${location.street}, ${location.city}, ${location.state}, ${location.zipcode}, ${location.country}`;
                     placesRef.current?.setAddressText(fullAddress);
 
                 }} />

@@ -1,3 +1,4 @@
+import userMutations from '../api/gaphql/mutations/user';
 import userQueries from '../api/gaphql/queries/user';
 import { createApolloClient } from './apollo';
 
@@ -6,6 +7,14 @@ export interface UserInfo {
   lastName: string;
   email: string;
   phoneNumber: string;
+  userType: "buyer" | "seller" | "admin";
+  address: {
+    street: string;
+    city: string;
+    state: string;
+    country: string;
+    zipcode: string;
+  };
 }
 
 class UserService {
@@ -13,12 +22,16 @@ class UserService {
 
   getUserById = async (userId: string): Promise<UserInfo | null> => {
     // Check cache first
+
     if (this.userCache.has(userId)) {
 
       return this.userCache.get(userId) || null;
     }
 
+    console.log("gql query fetch before")
+
     try {
+
       const client = createApolloClient();
 
       
@@ -28,10 +41,7 @@ class UserService {
         errorPolicy: 'all'
       });
 
-      
-      if(!response) {
-
-      }
+      console.log("response", response);
 
       if (response.data?.user) {
         const userInfo: UserInfo = response.data.user;
@@ -49,12 +59,14 @@ class UserService {
 
   getSellerDisplayName = async (sellerId: string): Promise<string> => {
 
-    
 
+    console.log("user service seller id", sellerId);
+    
     try {
       const userInfo = await this.getUserById(sellerId);
 
-      
+      console.log("user info", userInfo)
+
       if (userInfo) {
         const firstName = userInfo.firstName || '';
         const lastName = userInfo.lastName || '';
@@ -74,6 +86,20 @@ class UserService {
   // Clear cache (useful for testing or when user data might have changed)
   clearCache = () => {
     this.userCache.clear();
+  };
+
+  resetPassword = async (email: string) => {
+    try {
+      const client = createApolloClient();
+      const response = await client.mutate({
+        mutation: userMutations.RESET_PASSWORD,
+        variables: { input: { email } },
+      });
+      return response.data?.resetPassword;
+    } catch (error) {
+      console.error('❌ Error resetting password:', error);
+      return false;
+    }
   };
 }
 

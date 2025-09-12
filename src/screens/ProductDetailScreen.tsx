@@ -2,146 +2,290 @@ import { StackScreenProps } from "@react-navigation/stack";
 import moment from "moment";
 import React, { useEffect, useState } from "react";
 import { Image, ScrollView, Text, TouchableOpacity, View } from "react-native";
-import MIcons from 'react-native-vector-icons/MaterialCommunityIcons';
+import MIcons from "react-native-vector-icons/MaterialCommunityIcons";
 import { Button, Spacer } from "../components/atoms";
 import functions from "../functions";
 import userService from "../services/userService";
+import useProductStore from "../store/productStore";
+import useUserStore from "../store/userStore";
 import { config } from "../themes/_config";
 import { BrowseStackParamList } from "../types/navigation";
 
-type ProductDetailScreenProps = StackScreenProps<BrowseStackParamList, 'ProductDetails'>;
+type ProductDetailScreenProps = StackScreenProps<
+	BrowseStackParamList,
+	"ProductDetails"
+>;
 
 type ProductItemType = {
-    __typename?: string;
-    address: {
-        street: string;
-        city: string;
-        state: string;
-        zipCode: string;
-        country: string;
-    } | null;
-    bagsAvailable: number;
-    category: string;
-    createdAt: string;
-    description: string;
-    id: string;
-    name: string;
-    photos: any | null;
-    pickupSchedule: {
-        __typename: string;
-        date: string;
-        endTime: string;
-        startTime: string;
-        repeat: string
-    } | null
-    price: number;
-    quantity: number;
-    seller: string; // This is now the seller ID
-    size: string;
-    subCategory: string;
-    type: string;
-    unit: string;
-    updatedAt: string;
-    variety: string;
-}
+	__typename?: string;
+	address: {
+		street: string;
+		city: string;
+		state: string;
+		zipcode: string;
+		country: string;
+	} | null;
+	bagsAvailable: number;
+	category: string;
+	createdAt: string;
+	description: string;
+	id: string;
+	name: string;
+	photos: any | null;
+	pickupSchedule: {
+		__typename: string;
+		date: string;
+		endTime: string;
+		startTime: string;
+		repeat: string;
+	} | null;
+	price: number;
+	quantity: number;
+	seller: string; // This is now the seller ID
+	size: string;
+	subCategory: string;
+	type: string;
+	unit: string;
+	updatedAt: string;
+	variety: string;
+};
 
-const ProductDetailScreen = ({ route, navigation }: ProductDetailScreenProps) => {
-    const { item, isSeller } = route.params;
-    const [sellerDisplayName, setSellerDisplayName] = useState<string>('Loading...');
+const ProductDetailScreen = ({
+	route,
+	navigation,
+}: ProductDetailScreenProps) => {
+	const { item, isSeller } = route.params;
+	console.log("item", item.address?.zipcode);
+	console.log("isSeller", isSeller);
+	const [sellerDisplayName, setSellerDisplayName] =
+		useState<string>("Loading...");
+	const { user } = useUserStore();
+	const { setFormData, setMode, setCurrentProductId } = useProductStore();
 
-    // Fetch seller display name when component mounts
-    useEffect(() => {
-        const fetchSellerName = async () => {
-            try {
-                const displayName = await userService.getSellerDisplayName(item.seller);
-                setSellerDisplayName(displayName);
-            } catch (error) {
-                console.error('Error fetching seller name:', error);
-                setSellerDisplayName('Unknown Seller');
-            }
-        };
+	console.log("user", user);
 
-        if (item.seller) {
-            fetchSellerName();
-        }
-    }, [item.seller]);
+	// Fetch seller display name when component mounts
+	useEffect(() => {
+		const fetchSellerName = async () => {
+			try {
+				const displayName = await userService.getSellerDisplayName(
+					item.seller
+				);
+				setSellerDisplayName(displayName);
+			} catch (error) {
+				console.error("Error fetching seller name:", error);
+				setSellerDisplayName("Unknown Seller");
+			}
+		};
 
-    const fruitImage = { uri: functions.convertToUrl(item.photos[0]) }
-    const defaultImage = require('../images/default.png')
-    const pickupSchedule = item.pickupSchedule?.date ? moment(item.pickupSchedule.date).format('MMM DD, YYYY') : '';
+		if (item.seller) {
+			fetchSellerName();
+		}
+	}, [item.seller]);
 
-    const renderPickupSchedule = () => {
-        if (!item.pickupSchedule) return null;
-        return (
-            <View style={{ flexDirection: 'row', alignItems: 'center' }}>
-                <MIcons name="calendar-clock" size={20} color={config.colors.background} />
-                <Spacer horizontal size={10} />
-                <Text style={{ fontSize: 16 }}>Pickup Time: </Text>
-                <View>
-                    <Text style={{ fontSize: 16, fontWeight: 'bold' }}>{`${moment(item.pickupSchedule.startTime, "HH:mm:ss").format('h:mm A')} - ${moment(item.pickupSchedule.endTime, 'HH:mm:ss').format('h:mm A')}`}</Text>
-                    <Text style={{ fontSize: 16, fontWeight: 'bold' }}>{pickupSchedule}</Text>
-                </View>
-            </View>
-        )
-    }
+	// Handle pickup button press (validation is now handled in Browse.tsx)
+	const handlePickupPress = () => {
+		// Navigate directly to PayScreen since validation is handled earlier
+		navigation.navigate("PayScreen", {
+			productId: item.id,
+			sellerId: item.seller,
+			name: item.name,
+			variety: item.variety,
+			price: item.price,
+			quantity: item.quantity,
+			unit: item.unit,
+			stocks: item.bagsAvailable,
+			size: item.size,
+			image: item.photos[0],
+			pickupSchedule: item.pickupSchedule || {
+				date: "",
+				endTime: "",
+				startTime: "",
+				repeat: "",
+				__typename: "PickupSchedule",
+			},
+		});
+	};
 
-    return (
-        <ScrollView style={{ flex: 1, backgroundColor: 'white', paddingVertical: 20, paddingHorizontal: 15, }}>
-            <View style={{ alignItems: 'center' }}>
-                <Image source={fruitImage ? fruitImage : defaultImage} resizeMode="cover" style={{ width: 180, height: 180, borderRadius: 10 }} />
-                <Spacer />
-                <View style={{ alignItems: 'center' }}>
-                    <Text style={{ fontSize: 20, fontWeight: 'bold' }}>{`${item?.name} (${item?.variety})`}</Text>
-                    <View style={{ flexDirection: 'row', alignItems: 'flex-end' }}>
-                        <Text style={{ fontWeight: 'bold', fontSize: 16, color: config.colors.background }}>{`$${(item?.price as number / 100).toFixed(2)}`}</Text>
-                        <Spacer horizontal size={5} />
-                        <Text style={{ fontSize: 12, bottom: 2, color: config.colors.darkGray }}>{`/ ${item?.quantity} ${item?.unit} - ${item?.size}`}</Text>
-                    </View>
-                </View>
-                <Spacer size={25} />
-            </View>
-            <View style={{  flex: 1 }}>
-                {/* <TouchableOpacity style={{ flexDirection: 'row', alignItems: 'center' }} onPress={() => navigation.navigate('SellerProfile', {id: data?.name as string})}> */}
-                <TouchableOpacity style={{ flexDirection: 'row', alignItems: 'center' }} onPress={() => { }}>
-                    <MIcons name='account' size={20} color={config.colors.background} />
-                    <Spacer horizontal size={10} />
-                    <Text style={{ fontSize: 16 }}>{sellerDisplayName}</Text>
-                </TouchableOpacity>
-                <Spacer size={10} />
-                {/* <View style={{ flexDirection: 'row', alignItems: 'center' }}>
+	const fruitImage = { uri: functions.convertToUrl(item.photos[0]) };
+	const defaultImage = require("../images/default.png");
+	const pickupSchedule = item.pickupSchedule?.date
+		? moment(item.pickupSchedule.date).format("MMM DD, YYYY")
+		: "";
+
+	const renderPickupSchedule = () => {
+		if (!item.pickupSchedule) return null;
+		return (
+			<View style={{ flexDirection: "row", alignItems: "center" }}>
+				<MIcons
+					name="calendar-clock"
+					size={20}
+					color={config.colors.background}
+				/>
+				<Spacer horizontal size={10} />
+				<Text style={{ fontSize: 16 }}>Pickup Time: </Text>
+				<View>
+					<Text
+						style={{ fontSize: 16, fontWeight: "bold" }}
+					>{`${moment(
+						item.pickupSchedule.startTime,
+						"HH:mm:ss"
+					).format("h:mm A")} - ${moment(
+						item.pickupSchedule.endTime,
+						"HH:mm:ss"
+					).format("h:mm A")}`}</Text>
+					<Text style={{ fontSize: 16, fontWeight: "bold" }}>
+						{pickupSchedule}
+					</Text>
+				</View>
+			</View>
+		);
+	};
+
+	return (
+		<ScrollView
+			style={{
+				flex: 1,
+				backgroundColor: "white",
+				paddingVertical: 20,
+				paddingHorizontal: 15,
+			}}
+		>
+			<View style={{ alignItems: "center" }}>
+				<Image
+					source={fruitImage ? fruitImage : defaultImage}
+					resizeMode="cover"
+					style={{ width: 180, height: 180, borderRadius: 10 }}
+				/>
+				<Spacer />
+				<View style={{ alignItems: "center" }}>
+					<Text
+						style={{ fontSize: 20, fontWeight: "bold" }}
+					>{`${item?.name} (${item?.variety})`}</Text>
+					<View
+						style={{ flexDirection: "row", alignItems: "flex-end" }}
+					>
+						<Text
+							style={{
+								fontWeight: "bold",
+								fontSize: 16,
+								color: config.colors.background,
+							}}
+						>{`$${((item?.price as number) / 100).toFixed(
+							2
+						)}`}</Text>
+						<Spacer horizontal size={5} />
+						<Text
+							style={{
+								fontSize: 12,
+								bottom: 2,
+								color: config.colors.darkGray,
+							}}
+						>{`/ ${item?.quantity} ${item?.unit} - ${item?.size}`}</Text>
+					</View>
+				</View>
+				<Spacer size={25} />
+			</View>
+			<View style={{ flex: 1 }}>
+				{/* <TouchableOpacity style={{ flexDirection: 'row', alignItems: 'center' }} onPress={() => navigation.navigate('SellerProfile', {id: data?.name as string})}> */}
+				<TouchableOpacity
+					style={{ flexDirection: "row", alignItems: "center" }}
+					onPress={() => {}}
+				>
+					<MIcons
+						name="account"
+						size={20}
+						color={config.colors.background}
+					/>
+					<Spacer horizontal size={10} />
+					<Text style={{ fontSize: 16 }}>{sellerDisplayName}</Text>
+				</TouchableOpacity>
+				<Spacer size={10} />
+				{/* <View style={{ flexDirection: 'row', alignItems: 'center' }}>
                     <MIcons name='star' size={20} color='orange' />
                     <Spacer horizontal size={10} />
                     <Text style={{ fontSize: 16 }}>{`${data?.rating.toFixed(2)} (${data?.numberOfRates})`}</Text>
                 </View>
                 <Spacer size={10} /> */}
-                <View style={{ flexDirection: 'row', alignItems: 'flex-start' }}>
-                    <MIcons name="calendar-clock" size={20} color={config.colors.background} />
-                    <Spacer horizontal size={10} />
-                    <Text style={{ fontSize: 16 }}>Pickup Time: </Text>
-                    <View>
-                    <Text style={{ fontSize: 16, fontWeight: 'bold' }}>{`${moment(item.pickupSchedule?.startTime, "HH:mm:ss").format('h:mm A')} - ${moment(item.pickupSchedule?.endTime, 'HH:mm:ss').format('h:mm A')}`}</Text>
-                    <Text style={{ fontSize: 16, fontWeight: 'bold' }}>{pickupSchedule}</Text>
-                    </View>
-                </View>
-                <Spacer size={10} />
-                <View style={{ backgroundColor: config.colors.lightGray, height: 1 }} />
-                <Spacer />
-                <View style={{ flexDirection: 'row', alignItems: 'center', width: '90%'}}>
-                    <MIcons name="map-marker" size={20} color={config.colors.background} />
-                    <Spacer horizontal size={10} />
-                    <Text style={{ fontSize: 16 }}>{`${item.address?.street}, ${item.address?.city}, ${item.address?.state} ${item.address?.zipCode}, ${item.address?.country}`}</Text>
-                </View>
-                <Spacer />
-                <View style={{ backgroundColor: config.colors.lightGray, height: 1 }} />
-                <Spacer />
-                <Text style={{ fontSize: 14, textAlign: 'justify', color: config.colors.background }}>{item?.description}</Text>
-                <Spacer />
-                <View style={{ backgroundColor: config.colors.lightGray, height: 1 }} />
-                <Spacer />
-                {/* <Text style={{ fontSize: 14, fontWeight: 'bold'}}>Reviews: 4.5 / 5.0</Text>
+				<View
+					style={{ flexDirection: "row", alignItems: "flex-start" }}
+				>
+					<MIcons
+						name="calendar-clock"
+						size={20}
+						color={config.colors.background}
+					/>
+					<Spacer horizontal size={10} />
+					<Text style={{ fontSize: 16 }}>Pickup Time: </Text>
+					<View>
+						<Text
+							style={{ fontSize: 16, fontWeight: "bold" }}
+						>{`${moment(
+							item.pickupSchedule?.startTime,
+							"HH:mm:ss"
+						).format("h:mm A")} - ${moment(
+							item.pickupSchedule?.endTime,
+							"HH:mm:ss"
+						).format("h:mm A")}`}</Text>
+						<Text style={{ fontSize: 16, fontWeight: "bold" }}>
+							{pickupSchedule}
+						</Text>
+					</View>
+				</View>
+				<Spacer size={10} />
+				<View
+					style={{
+						backgroundColor: config.colors.lightGray,
+						height: 1,
+					}}
+				/>
+				<Spacer />
+				<View
+					style={{
+						flexDirection: "row",
+						alignItems: "center",
+						width: "90%",
+					}}
+				>
+					<MIcons
+						name="map-marker"
+						size={20}
+						color={config.colors.background}
+					/>
+					<Spacer horizontal size={10} />
+					<Text
+						style={{ fontSize: 16 }}
+					>{`${item.address?.street}, ${item.address?.city}, ${item.address?.state} ${item.address?.zipcode}, ${item.address?.country}`}</Text>
+				</View>
+				<Spacer />
+				<View
+					style={{
+						backgroundColor: config.colors.lightGray,
+						height: 1,
+					}}
+				/>
+				<Spacer />
+				<Text
+					style={{
+						fontSize: 14,
+						textAlign: "justify",
+						color: config.colors.background,
+					}}
+				>
+					{item?.description}
+				</Text>
+				<Spacer />
+				<View
+					style={{
+						backgroundColor: config.colors.lightGray,
+						height: 1,
+					}}
+				/>
+				<Spacer />
+				{/* <Text style={{ fontSize: 14, fontWeight: 'bold'}}>Reviews: 4.5 / 5.0</Text>
                 <Spacer /> */}
-                {/* <FlatList data={mockComments} scrollEnabled={false} renderItem={renderComments} /> */}
-                {/* <Text style={{ fontSize: 14 }}>Pickup Experience: </Text>
+				{/* <FlatList data={mockComments} scrollEnabled={false} renderItem={renderComments} /> */}
+				{/* <Text style={{ fontSize: 14 }}>Pickup Experience: </Text>
                 <View style={{ flexDirection: 'row', alignItems: 'center' }}>
                     <MIcons name='star' size={15} color='orange' />
                     <MIcons name='star' size={15} color='orange' />
@@ -170,12 +314,71 @@ const ProductDetailScreen = ({ route, navigation }: ProductDetailScreenProps) =>
                     <Spacer horizontal size={5} />
                     <Text style={{ fontSize: 14 }}>5</Text>
                 </View> */}
-                <Spacer />
-                {isSeller ? <Button mode="dark" title="Edit Product" onPress={() => navigation.navigate('AddProduct', { mode: 'edit', productId: item.id })} /> : <Button mode="green" title="Pickup" onPress={() => navigation.navigate('PayScreen', { productId: item.id, sellerId: item.seller, name: item.name, variety: item.variety, price: item.price, quantity: item.quantity, unit: item.unit, stocks: item.bagsAvailable, size: item.size, image: item.photos[0], pickupSchedule: item.pickupSchedule || { date: '', endTime: '', startTime: '', repeat: '', __typename: 'PickupSchedule' } })} />}
-                <Spacer size={40} />
-            </View>
-        </ScrollView>
-    )
-}
+				<Spacer />
+				{isSeller ? (
+					<Button
+						mode="dark"
+						title="Edit Product"
+						onPress={() => {
+							console.log("detail product id", item.id);
+							
+							// Update productStore with current product data
+							setFormData({
+								id: item.id,
+								seller: item.seller,
+								name: item.name,
+								category: item.category,
+								subCategory: item.subCategory,
+								type: item.type,
+								variety: item.variety,
+								description: item.description,
+								price: item.price,
+								quantity: item.quantity,
+								unit: item.unit,
+								size: item.size,
+								bagsAvailable: item.bagsAvailable,
+								address: {
+									street: item.address?.street || '',
+									city: item.address?.city || '',
+									state: item.address?.state || '',
+									country: item.address?.country || '',
+									zipcode: item.address?.zipcode || ''
+								},
+								pickupSchedule: {
+									date: item.pickupSchedule?.date ? new Date(item.pickupSchedule.date) : null,
+									startTime: item.pickupSchedule?.startTime ? new Date(`2000-01-01T${item.pickupSchedule.startTime}`) : null,
+									endTime: item.pickupSchedule?.endTime ? new Date(`2000-01-01T${item.pickupSchedule.endTime}`) : null,
+									repeat: item.pickupSchedule?.repeat || 'One-time'
+								},
+								photos: item.photos?.map((photo: string) => ({
+									uri: photo,
+									type: 'image/jpeg',
+									name: 'product-image.jpg'
+								})) || []
+							});
+							
+							// Set edit mode and product ID
+							setMode('edit');
+							setCurrentProductId(item.id);
+							
+							// Navigate to AddProduct screen
+							navigation.navigate("AddProduct", {
+								mode: "edit",
+								productId: item.id,
+							});
+						}}
+					/>
+				) : (
+					<Button
+						mode="green"
+						title="Pickup"
+						onPress={handlePickupPress}
+					/>
+				)}
+				<Spacer size={40} />
+			</View>
+		</ScrollView>
+	);
+};
 
 export default ProductDetailScreen;

@@ -14,7 +14,7 @@ type ProductItemType = {
         street: string;
         city: string;
         state: string;
-        zipCode: string;
+        zipcode: string;
         country: string;
     } | null;
     bagsAvailable: number;

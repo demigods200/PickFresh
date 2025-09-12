@@ -8,7 +8,7 @@ query Profile {
       country
       state
       street
-      zipCode
+      zipcode
     }
     contact {
       email

@@ -36,7 +36,6 @@ const LoginScreen = ({ navigation }: ApplicationScreenProps) => {
 	
 	// User store for state management
 	const { setUser, setAuthenticated } = useUserStore();
-	
 
 	const handleCheckEmail = (email: string) => {
 		const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
@@ -84,7 +83,7 @@ const LoginScreen = ({ navigation }: ApplicationScreenProps) => {
 			}
 			// navigation.navigate('Main');
 		} catch (error: any) {
-			Alert.alert("Google Sign-in Error", error.message || "Google sign-in failed");
+			Alert.alert("Sign-in Failed", "Unable to sign in with Google. Please try again or use email login.");
 		} finally {
 			setIsGoogleLoading(false);
 		}
@@ -104,11 +103,11 @@ const LoginScreen = ({ navigation }: ApplicationScreenProps) => {
 
 	const handleLogIn = async () => {
 		if (!handleCheckEmail(state.email)) {
-			Alert.alert("Invalid Email", "Please enter a valid email address.");
+			Alert.alert("Invalid Email", "Please check your email address and try again.");
 			return;
 		}
 		if (state.password.length < 6) {
-			Alert.alert("Invalid Password", "Password must be at least 6 characters long.");
+			Alert.alert("Password Too Short", "Password must be at least 6 characters long.");
 			return;
 		}
 
@@ -122,15 +121,17 @@ const LoginScreen = ({ navigation }: ApplicationScreenProps) => {
 				}
 			})
 
-			console.log("Login response: ", loginResponse);
+			console.log("Login response: ", loginResponse.data);
 
 			if(!loginResponse.data){
-				Alert.alert("Login Error", "Failed to log in. Please check your credentials.");
+				Alert.alert("Login Failed", "Invalid email or password. Please try again.");
 				return;
 			}else{
 				// storage.set('authToken', loginResponse.data.signInByEmailAndPassword.auth.token);
 				if(loginResponse.data.signInByEmailAndPassword.auth.token){
 					storage.set('authToken', loginResponse.data.signInByEmailAndPassword.auth.token);
+
+					console.log("Token", loginResponse.data.signInByEmailAndPassword.auth.token);
 
 					try{
 						const validationRes = await validateToken({
@@ -145,10 +146,16 @@ const LoginScreen = ({ navigation }: ApplicationScreenProps) => {
 							saveUserId(validationRes.data.validateToken.id);
 							console.log("Token validation success: ", validationRes.data.validateToken);
 							
+							// fetchAndStoreUserData(validationRes.data.validateToken.id);
+
 							// Update user store
 							setUser({
 								id: validationRes.data.validateToken.id,
-								email: validationRes.data.validateToken.email
+								email: validationRes.data.validateToken.email,
+								firstName: loginResponse.data.signInByEmailAndPassword.user.firstName,
+								lastName: loginResponse.data.signInByEmailAndPassword.user.lastName,
+								phoneNumber: loginResponse.data.signInByEmailAndPassword.user.phoneNumber,
+								userType: loginResponse.data.signInByEmailAndPassword.user.userType
 							});
 							setAuthenticated(true);
 							
@@ -157,7 +164,7 @@ const LoginScreen = ({ navigation }: ApplicationScreenProps) => {
 
 						console.log("Token validation response: ", validationRes.data);
 					}catch(error){
-						Alert.alert("Token Validation Error", "Failed to validate token.");
+						Alert.alert("Login Failed", "Unable to complete login. Please try again.");
 						console.log("Token validation error: ", JSON.stringify(error));
 					}
 				}
@@ -165,7 +172,7 @@ const LoginScreen = ({ navigation }: ApplicationScreenProps) => {
 			}
 		}catch (error) {
 			console.log("Login error: ", error);
-			Alert.alert("Login Error", "Failed to log in");
+			Alert.alert("Login Failed", "Unable to connect to server. Please check your internet connection and try again.");
 			return;
 		}finally {
 			setIsLoggingIn(false);
@@ -202,9 +209,9 @@ const LoginScreen = ({ navigation }: ApplicationScreenProps) => {
 					onChangeText={(text) => setState(prevState => ({...prevState, password: text }) )}
 				/>
 				<Spacer size={10} />
-				{/* <TouchableOpacity style={styles.forgotPassword} onPress={() => navigation.navigate('ResetPassword')}>
+				<TouchableOpacity style={styles.forgotPassword} onPress={() => navigation.navigate('ResetPassword')}>
 					<Text style={{ color: "white" }}>Forgot Password?</Text>
-				</TouchableOpacity> */}
+				</TouchableOpacity>
 				<Spacer size={40} />
 				<Button title={isLoggingIn ? "Logging In..." : "Log In"} onPress={() =>{ 
 					handleLogIn();

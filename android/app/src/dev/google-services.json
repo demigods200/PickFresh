@@ -14,14 +14,29 @@
       },
       "oauth_client": [
         {
-          "client_id": "322354396186-82rq2s7devp6jna4cu9qih29kiko7lhv.apps.googleusercontent.com",
+          "client_id": "322354396186-30c41uf86ghr7n7qcaofvlqgp4b8cugg.apps.googleusercontent.com",
           "client_type": 1,
           "android_info": {
             "package_name": "app.pickfresh.mobiledev",
-            "certificate_hash": "5e8f16062ea3cd2c4a0d547876baa6f38cabf625"
+            "certificate_hash": "1bbe6a51d0058f7463a00a67a9332e1e5d6eb36b"
           }
         },
-        
+        {
+          "client_id": "322354396186-os5c3gcfsll2b432qt9dr62pgpautaqr.apps.googleusercontent.com",
+          "client_type": 1,
+          "android_info": {
+            "package_name": "app.pickfresh.mobiledev",
+            "certificate_hash": "f15201f37819199496100d83886afb704a8e05d3"
+          }
+        },
+        {
+          "client_id": "322354396186-t4l8a71b8klpn98j3as367qn4u80i7el.apps.googleusercontent.com",
+          "client_type": 1,
+          "android_info": {
+            "package_name": "app.pickfresh.mobiledev",
+            "certificate_hash": "4f22898fc8fc2e6e59c7d616c30fd32cda5ea251"
+          }
+        },
         {
           "client_id": "322354396186-nuhpbhihchdn6u4thk708k0vl9rsqep1.apps.googleusercontent.com",
           "client_type": 3

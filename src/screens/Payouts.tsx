@@ -1,9 +1,10 @@
 import moment from "moment";
-import React, { useState } from "react";
+import React, { useEffect, useState } from "react";
 import { Alert, FlatList, Modal, Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
 import DropDownPicker from "react-native-dropdown-picker";
 import { TextInput } from "react-native-paper";
 import { Button, LineBreaker, Spacer } from "../components/atoms";
+import payoutService from "../services/payoutService";
 import { config } from "../themes/_config";
 import { ProfileScreenProps } from "../types/navigation";
 
@@ -46,6 +47,8 @@ const countryItems = [
 
 const Payouts = ({ navigation }: ProfileScreenProps) => {
 
+    console.log("Payouts component called")
+
     const [visible, setVisible] = useState(false);
     const [accountName, setAccountName] = useState('');
     const [accountNumber, setAccountNumber] = useState('');
@@ -55,6 +58,9 @@ const Payouts = ({ navigation }: ProfileScreenProps) => {
         account_number: '',
         routing_number: '',
         account_holder_name: '',
+        account_holder_type: '',
+        country: '',
+        currency: '',
     });
 
     const [accountHolderOpen, setAccountHolderOpen] = useState(false);
@@ -66,24 +72,90 @@ const Payouts = ({ navigation }: ProfileScreenProps) => {
     const [countryOpen, setCountryOpen] = useState(false);
     const [country, setCountry] = useState(null);
 
-    const handleWithdraw = () => {
-        // Example: simple validation
-        if (!accountName || !accountNumber || !email) {
-            Alert.alert('Please fill out all fields.');
+    const [balance, setBalance] = useState(0);
+    const [isLoadingBalance, setIsLoadingBalance] = useState(true);
+
+
+    useEffect(() => {
+        const fetchBalance = async () => {
+            setIsLoadingBalance(true);
+            try {
+                const balance = await payoutService.getBalance();
+                setBalance(balance);
+            } catch (error) {
+                console.error('Error fetching balance:', error);
+                setBalance(0); // Set default value on error
+            } finally {
+                setIsLoadingBalance(false);
+            }
+        }
+        fetchBalance();
+        // fetchBalance();
+    }, []);
+
+    const handleWithdraw = async () => {
+        // Validation logic - check if bank account details are provided
+        if (!state.account_number || !state.routing_number || !state.account_holder_name || 
+            !accountHolder || !country || !currency) {
+            Alert.alert('Please fill out all bank account fields.');
             return;
         }
 
-        // Callback to parent
-        console.log({ accountName, accountNumber, email });
+        // Check if balance is sufficient
+        if (balance <= 0) {
+            Alert.alert('Insufficient balance for withdrawal.');
+            return;
+        }
 
-        // Clear and close
-        setAccountName('');
-        setAccountNumber('');
-        setEmail('');
-        setVisible(false)
+        try {
+            // Call the payout service to withdraw to bank
+            const response = await payoutService.withdrawToBank(balance);
+            console.log("Withdrawal response:", response);
+            
+            // Show success message
+            Alert.alert('Success', 'Withdrawal request submitted successfully!');
+            
+            // Clear form and close modal
+            setState({
+                account_number: '',
+                routing_number: '',
+                account_holder_name: '',
+                account_holder_type: '',
+                country: '',
+                currency: '',
+            });
+            setAccountHolder(null);
+            setCountry(null);
+            setCurrency(null);
+            setShowManageBankAccount(false);
+            
+            // Refresh balance after successful withdrawal
+            const updatedBalance = await payoutService.getBalance();
+            setBalance(updatedBalance);
+            
+        } catch (error) {
+            console.error('Error withdrawing to bank:', error);
+            Alert.alert('Error', 'Failed to process withdrawal. Please try again.');
+        }
     };
 
-    const renderPayouts = ({ item }) => {
+    const handleAddBankAccount = async () => {
+
+      const data = 
+            {
+                account_number: state.account_number,
+                routing_number: state.routing_number,
+                account_holder_name: state.account_holder_name,
+                account_holder_type: accountHolder || "",
+                country: country || "",
+                currency: currency || "",
+            }
+        const response = await payoutService.addBankAccount("dd", data);
+        console.log("response", response);
+        setShowManageBankAccount(false);
+    }
+
+    const renderPayouts = ({ item }: { item: any }) => {
         return (
             <>
                 <Spacer size={5} />
@@ -155,7 +227,9 @@ const Payouts = ({ navigation }: ProfileScreenProps) => {
             <Text style={{ fontSize: 16, fontWeight: 'bold' }}>Available to Withdraw:</Text>
             <Spacer />
             <View style={{ flexDirection: 'row', alignItems: 'center' }}>
-                <Text style={{ fontSize: 30, fontWeight: 'bold', color: config.colors.background, flex: 1 }}>$950.00</Text>
+                <Text style={{ fontSize: 30, fontWeight: 'bold', color: config.colors.background, flex: 1 }}>
+                    {isLoadingBalance ? 'Loading...' : `$${balance}`}
+                </Text>
                 <View style={{ flex: 1 }}>
                     <Button title="Withdraw Now" onPress={() => setShowManageBankAccount(true)} />
                 </View>
@@ -294,7 +368,9 @@ const Payouts = ({ navigation }: ProfileScreenProps) => {
                                 />
                             )
                         })}
-                        <Pressable style={styles.closeButton} onPress={() => setShowManageBankAccount(false)}>
+                        <Pressable style={styles.closeButton} onPress={() => {
+                            handleAddBankAccount();
+                            setShowManageBankAccount(false)}}>
                             <Text style={styles.closeText}>Done</Text>
                         </Pressable>
                         <Spacer size={5} />

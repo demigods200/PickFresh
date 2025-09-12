@@ -103,14 +103,16 @@ const Orders = ({ navigation }: ProfileScreenProps) => {
         
         // Calculate total price - handle backend format
         let totalPrice = 0;
+        let pricePerItem = 0;
         if (item.items && item.items.length > 0) {
             // Backend format: sum up all items
             totalPrice = item.items.reduce((sum: number, item: any) => {
                 return sum + (item.totalPrice || item.price || 0);
             }, 0);
         } else {
-            // Single item format
-            totalPrice = (orderPrice * orderQuantity);
+            // Single item format - orderPrice is already total, calculate price per item
+            totalPrice = orderPrice;
+            pricePerItem = orderQuantity > 0 ? orderPrice / orderQuantity : 0;
         }
         
         // Format pickup schedule if available from backend
@@ -146,7 +148,7 @@ const Orders = ({ navigation }: ProfileScreenProps) => {
                         <Text style={styles.priceText}>
                             {item.items && item.items.length > 0 
                                 ? `$${(totalPrice / 100).toFixed(2)}` // Backend prices are in cents
-                                : `$${(orderPrice / 100).toFixed(2)} x ${orderQuantity} = $${((orderPrice / 100) * orderQuantity).toFixed(2)}` // Single item format also in cents
+                                : `$${(pricePerItem / 100).toFixed(2)} x ${orderQuantity} = $${(totalPrice / 100).toFixed(2)}` // Single item format: price per item × quantity = total
                             }
                         </Text>
                         <Spacer size={5} />

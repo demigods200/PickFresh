@@ -20,7 +20,7 @@ type ProductItemProp = {
         city: string;
         state: string;
         country: string;
-        zipCode: string;
+        zipcode: string;
         street: string;
     };
     rating: number;
@@ -90,7 +90,7 @@ const ProductItem = ({ image, onPress, title, rating, location, price, quantity,
     const imageUri = image && (image as ImageSourcePropType[]).length > 0 ? functions.convertToUrl((image as string)[0])  : null;
     const fruitImage = { uri: imageUri as string }
     const defaultImage = require('../../images/default.png')
-    const productLocation = location ? `${location.street}, ${location.city}, ${location.state}, ${location.zipCode}, ${location.country}` : 'Unknown Location';
+    const productLocation = location ? `${location.street}, ${location.city}, ${location.state}, ${location.zipcode}, ${location.country}` : 'Unknown Location';
     return (
         <TouchableOpacity style={[styles.container, { height: fromSeller ? 90 : 120 }]} onPress={onPress}>
             <View style={{ flex: 1.2 }}>

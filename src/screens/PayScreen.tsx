@@ -188,9 +188,9 @@ const PayScreen = ({ route, navigation }: PayScreenProps) => {
                         "🍓 Order Confirmed!",
                         "Your payment went through and your fruit is on the move! 🛒\n\nDon't forget to rate your experience—your feedback helps us keep PickFresh as fresh as your bananas (and soon, your bacon). 🥓🥬🐔",
                         [
-                            { text: "Rate Now", onPress: () => navigation.navigate('RateExperience') },
-                            { text: "View Orders", onPress: () => navigation.navigate('Orders') },
-                            { text: "Later", onPress: () => navigation.navigate('Orders') },
+                            { text: "Rate Now", onPress: () => navigation.navigate('RateExperience', { sellerId, productId }) },
+                            { text: "View Orders", onPress: () => navigation.navigate('ProfileStack', { screen: 'Orders' }) },
+                            { text: "Later", onPress: () => navigation.navigate('ProfileStack', { screen: 'Orders' }) },
                         ]
                     );
                 } else {

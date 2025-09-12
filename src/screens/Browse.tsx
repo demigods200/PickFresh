@@ -14,8 +14,10 @@ import MIcons from 'react-native-vector-icons/MaterialCommunityIcons';
 import products from '../api/gaphql/queries/products';
 import { NoMatches, ProductItem, Spacer } from "../components/atoms";
 import functions from '../functions';
+import useUserStore from "../store/userStore";
 import { config } from "../themes/_config";
 import { BrowseScreenProps } from "../types/navigation";
+import { checkEssentialUserInfo, getMissingEssentialFields } from "../utils/validation/profileValidation";
 
 type ProductType = {
   name: string;
@@ -37,7 +39,7 @@ type ProductItemType = {
     street: string;
     city: string;
     state: string;
-    zipCode: string;
+    zipcode: string;
     country: string;
   } | null;
   bagsAvailable: number;
@@ -80,7 +82,35 @@ const Browse = ({ navigation }: BrowseScreenProps) => {
     errorPolicy: 'all'
   })
   const [browseProducts, setProducts] = useState<ProductItemType[]>([])
+  const { user } = useUserStore()
 
+  // Handle product click with validation
+  const handleProductClick = (item: ProductItemType) => {
+    console.log('🔍 Browse: User data for validation:', user);
+    
+    if (!checkEssentialUserInfo(user)) {
+      const missingFields = getMissingEssentialFields(user);
+      console.log('❌ Browse: Missing fields:', missingFields);
+      Alert.alert(
+        'Profile Incomplete',
+        `Please complete your profile first. Missing: ${missingFields.join(', ')}.`,
+        [
+          { text: 'Cancel', style: 'cancel' },
+          { text: 'Complete Profile', onPress: () => {
+            console.log('🚀 Browse: Navigating to Profile tab');
+            // Navigate to ProfileStack tab (this will switch to Profile tab)
+            navigation.navigate('ProfileStack');
+            console.log('✅ Browse: Navigation to Profile tab completed');
+          }}
+        ]
+      );
+      return;
+    }
+    
+    console.log('✅ Browse: User validation passed, navigating to ProductDetails');
+    // If validation passes, navigate to ProductDetails
+    navigation.navigate('ProductDetails', { item: item });
+  };
 
   useEffect(() => {
     const requestLocationPermission = async () => {
@@ -222,14 +252,13 @@ const Browse = ({ navigation }: BrowseScreenProps) => {
         item?.address?.street,
         item?.address?.city,
         item?.address?.state,
-        item?.address?.zipCode,
+        item?.address?.zipcode,
         item?.address?.country
       ].filter(Boolean); // removes undefined/null/empty strings
 
       const address = addressParts.join(', ');
-      // const address = `${item?.address?.street}, ${item.address?.city}, ${item.address?.state}, ${item.address?.zipCode}, ${item.address?.country}`;
+      // const address = `${item?.address?.street}, ${item.address?.city}, ${item.address?.state}, ${item.address?.zipcode}, ${item.address?.country}`;
       const coords = await getCoordinates(address);
-
 
       if (coords) {
         markersArray.push({
@@ -452,7 +481,7 @@ const Browse = ({ navigation }: BrowseScreenProps) => {
               key={index}
               coordinate={{ latitude: item.coordinates.latitude, longitude: item.coordinates.longitude }}
               onPress={() => {
-                navigation.navigate('ProductDetails', { item: item.details })
+                handleProductClick(item.details)
               }}
             >
               <CustomMarker image={item.image} />
@@ -477,7 +506,7 @@ const Browse = ({ navigation }: BrowseScreenProps) => {
         location={item.address}
         favorite={false}
         size={item.size}
-        onPress={() => { navigation.navigate('ProductDetails', { item: item }) }}
+        onPress={() => handleProductClick(item)}
         type={item.type}
         numberOfRates={0}
         rating={0}

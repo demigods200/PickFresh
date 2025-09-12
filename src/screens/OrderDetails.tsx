@@ -1,7 +1,9 @@
-import { useState } from "react"
+import { useEffect, useState } from "react"
 import { Alert, Image, ScrollView, StyleSheet, Text, TextInput, View } from "react-native"
 import MIcons from 'react-native-vector-icons/MaterialCommunityIcons'
 import { Button, Spacer } from "../components/atoms"
+import productService from "../services/productService"
+import userService from "../services/userService"
 import useOrderStore from "../store/orderStore"
 import { config } from "../themes/_config"
 import { ProfileScreenProps } from "../types/navigation"
@@ -16,13 +18,107 @@ const OrderDetails = ({ route, navigation }: ProfileScreenProps) => {
     const defaultImage = require('../images/default.png')
     const isCompleted = data?.status === 'completed'
     
+    // Calculate price per item to fix the pricing logic
+    const pricePerItem = data?.price && data?.quantity && data.quantity > 0 
+        ? data.price / data.quantity 
+        : 0
+    
     const [showCodeModal, setShowCodeModal] = useState(false)
     const [confirmationCode, setConfirmationCode] = useState('')
     const [isLoading, setIsLoading] = useState(false)
     const [showSuccessModal, setShowSuccessModal] = useState(false)
+    const [sellerName, setSellerName] = useState<string>('Loading...')
+    const [feedbackData, setFeedbackData] = useState<any>(null)
+    const [isLoadingFeedback, setIsLoadingFeedback] = useState(true)
     
+    // Fetch seller name when order data loads
+    useEffect(() => {
+        const fetchSellerName = async () => {
+            if (data?.seller) {
+                try {
+                    const name = await userService.getSellerDisplayName(data.seller);
+                    setSellerName(name);
+                } catch (error) {
+                    console.error('Error fetching seller name:', error);
+                    setSellerName('Unknown Seller');
+                }
+            }
+        };
 
+        fetchSellerName();
+    }, [data?.seller]);
 
+    // Fetch product feedback when order data loads
+    useEffect(() => {
+        const fetchProductFeedback = async () => {
+            // Get product ID from the order data structure
+            const productId = data?.originalOrder?.items?.[0]?.product?.id;
+            console.log('Order data:', data);
+            console.log('Product ID:', productId);
+            
+            if (productId) {
+                try {
+                    setIsLoadingFeedback(true);
+                    const feedback = await productService.getProductFeedbacks(productId);
+                    console.log('Feedback data:', feedback);
+                    setFeedbackData(feedback);
+                } catch (error) {
+                    console.error('Error fetching product feedback:', error);
+                    setFeedbackData(null);
+                } finally {
+                    setIsLoadingFeedback(false);
+                }
+            } else {
+                console.log('No product ID found in order data');
+                setIsLoadingFeedback(false);
+            }
+        };
+
+        fetchProductFeedback();
+    }, [data?.originalOrder?.items?.[0]?.product?.id]);
+
+    // Helper function to render stars based on rating
+    const renderStars = (rating: number) => {
+        const stars = [];
+        const fullStars = Math.floor(rating);
+        const hasHalfStar = rating % 1 !== 0;
+        
+        for (let i = 0; i < fullStars; i++) {
+            stars.push(<MIcons key={i} name='star' size={15} color='orange' />);
+        }
+        
+        if (hasHalfStar) {
+            stars.push(<MIcons key="half" name='star-half-full' size={15} color='orange' />);
+        }
+        
+        const emptyStars = 5 - Math.ceil(rating);
+        for (let i = 0; i < emptyStars; i++) {
+            stars.push(<MIcons key={`empty-${i}`} name='star-outline' size={15} color='orange' />);
+        }
+        
+        return stars;
+    };
+
+    const calculateAverageFeedback = (feedbackData: any) => {
+        let pickupExperience = 0
+        let freshness = 0
+        let flavor = 0
+        for(let i = 0; i < feedbackData.length; i++) {
+            pickupExperience += feedbackData[i].pickupExperience
+            freshness += feedbackData[i].freshness
+            flavor += feedbackData[i].flavor
+        }
+        return {
+            pickupExperience: pickupExperience / feedbackData.length,
+            freshness: freshness / feedbackData.length,
+            flavor: flavor / feedbackData.length
+        }
+    }
+
+    const formatrRating = (value: any) => {
+        const numValue = parseFloat(value)
+        return numValue.toFixed(1)
+    }
 
     const handleConfirmPickup = () => {
         setShowCodeModal(true)
@@ -72,12 +168,12 @@ const OrderDetails = ({ route, navigation }: ProfileScreenProps) => {
                 <Spacer />
                 <Text style={{ fontSize: 20, fontWeight: 'bold' }}>{data?.name}</Text>
                 <View style={{ flexDirection: 'row', alignItems: 'flex-end' }}>
-                    <Text style={{ fontWeight: 'bold', fontSize: 16, color: config.colors.background }}>{`$${((data?.price || 0) / 100).toFixed(2)}`}</Text>
+                    <Text style={{ fontWeight: 'bold', fontSize: 16, color: config.colors.background }}>{`$${(pricePerItem / 100).toFixed(2)}`}</Text>
                     <Spacer horizontal size={5} />
                     <Text style={{ fontSize: 12, bottom: 2, color: config.colors.darkGray }}>{`x ${data?.quantity}`}</Text>
                 </View>
                 <Spacer size={5} />
-                <Text style={{ fontSize: 16, fontWeight: 'bold' }}>{data?.seller}</Text>
+                <Text style={{ fontSize: 16, fontWeight: 'bold' }}>{sellerName}</Text>
                 <View style={{ flexDirection: 'row', alignItems: 'center' }}>
                     <MIcons name="calendar-clock" size={20} color={config.colors.background} />
                     <Spacer horizontal size={10} />
@@ -100,47 +196,54 @@ const OrderDetails = ({ route, navigation }: ProfileScreenProps) => {
                 <Text style={{ fontSize: 14, textAlign: 'justify', color: config.colors.background }}>Savor the deliciously unique flavor of our handpicked blood oranges, grown with care in our family-owned orchard. These exceptional fruits are harvested from trees that have been nurtured for over 10 years, ensuring the highest quality and flavor with every season.</Text>
                 <Spacer />
 
-                <Button title="Message Seller" onPress={() => navigation.navigate('Conversation', {name: data?.seller})}/>
+                <Button title="Message Seller" onPress={() => navigation.navigate('Conversation', {name: sellerName})}/>
 
                 <Spacer size={5} />
 
                 <View style={{ backgroundColor: config.colors.lightGray, height: 1 }} />
                 <Spacer />
-                <Text style={{ fontSize: 14, fontWeight: 'bold' }}>Reviews: 4.5 / 5.0</Text>
-                <Spacer />
-                {/* <FlatList data={mockComments} scrollEnabled={false} renderItem={renderComments} /> */}
-                <Text style={{ fontSize: 14 }}>Pickup Experience: </Text>
-                <View style={{ flexDirection: 'row', alignItems: 'center' }}>
-                    <MIcons name='star' size={15} color='orange' />
-                    <MIcons name='star' size={15} color='orange' />
-                    <MIcons name='star' size={15} color='orange' />
-                    <MIcons name='star' size={15} color='orange' />
-                    <Spacer horizontal size={5} />
-                    <Text style={{ fontSize: 14 }}>4.6</Text>
-                </View>
-                <Spacer size={5} />
-                <Text style={{ fontSize: 14 }}>Freshness: </Text>
-                <View style={{ flexDirection: 'row', alignItems: 'center' }}>
-                    <MIcons name='star' size={15} color='orange' />
-                    <MIcons name='star' size={15} color='orange' />
-                    <MIcons name='star' size={15} color='orange' />
-                    <Spacer horizontal size={5} />
-                    <Text style={{ fontSize: 14 }}>3.5</Text>
-                </View>
-                <Spacer size={5} />
-                <Text style={{ fontSize: 14 }}>Flavor: </Text>
-                <View style={{ flexDirection: 'row', alignItems: 'center' }}>
-                    <MIcons name='star' size={15} color='orange' />
-                    <MIcons name='star' size={15} color='orange' />
-                    <MIcons name='star' size={15} color='orange' />
-                    <MIcons name='star' size={15} color='orange' />
-                    <MIcons name='star' size={15} color='orange' />
-                    <Spacer horizontal size={5} />
-                    <Text style={{ fontSize: 14 }}>5</Text>
-                </View>
+                {isLoadingFeedback ? (
+                    <Text style={{ fontSize: 14, fontWeight: 'bold' }}>Loading reviews...</Text>
+                ) : feedbackData ? (
+                    <>
+                        <Text style={{ fontSize: 14, fontWeight: 'bold' }}>
+                            Reviews: {((calculateAverageFeedback(feedbackData).pickupExperience + calculateAverageFeedback(feedbackData).freshness + calculateAverageFeedback(feedbackData).flavor) / 3).toFixed(1)} / 5.0
+                        </Text>
+                        <Spacer />
+                        <Text style={{ fontSize: 14 }}>Pickup Experience: </Text>
+                        <View style={{ flexDirection: 'row', alignItems: 'center' }}>
+                            {renderStars(calculateAverageFeedback(feedbackData).pickupExperience)}
+                            <Spacer horizontal size={5} />
+                            <Text style={{ fontSize: 14 }}>{formatrRating(calculateAverageFeedback(feedbackData).pickupExperience)}</Text>
+                        </View>
+                        <Spacer size={5} />
+                        <Text style={{ fontSize: 14 }}>Freshness: </Text>
+                        <View style={{ flexDirection: 'row', alignItems: 'center' }}>
+                            {renderStars(calculateAverageFeedback(feedbackData).freshness)}
+                            <Spacer horizontal size={5} />
+                            <Text style={{ fontSize: 14 }}>{formatrRating(calculateAverageFeedback(feedbackData).freshness)}</Text>
+                        </View>
+                        <Spacer size={5} />
+                        <Text style={{ fontSize: 14 }}>Flavor: </Text>
+                        <View style={{ flexDirection: 'row', alignItems: 'center' }}>
+                            {renderStars(calculateAverageFeedback(feedbackData).flavor)}
+                            <Spacer horizontal size={5} />
+                            <Text style={{ fontSize: 14 }}>{formatrRating(calculateAverageFeedback(feedbackData).flavor)}</Text>
+                        </View>
+                        {feedbackData.comment && (
+                            <>
+                                <Spacer size={5} />
+                                <Text style={{ fontSize: 14, fontWeight: 'bold' }}>Comment: </Text>
+                                <Text style={{ fontSize: 14, fontStyle: 'italic' }}>"{feedbackData.comment}"</Text>
+                            </>
+                        )}
+                    </>
+                ) : (
+                    <Text style={{ fontSize: 14, fontWeight: 'bold' }}>No reviews available</Text>
+                )}
                 <Spacer />
                 <Text style={{ fontSize: 16, textAlign: 'right' }}>{`x ${data?.quantity || 0}`}</Text>
-                <Text style={{ fontSize: 16, textAlign: 'right', fontWeight: 'bold' }}>{`Total: $${(((data?.price || 0) / 100) * (data?.quantity || 0)).toFixed(2)}`}</Text>
+                <Text style={{ fontSize: 16, textAlign: 'right', fontWeight: 'bold' }}>{`Total: $${((pricePerItem / 100) * (data?.quantity || 0)).toFixed(2)}`}</Text>
                 <Spacer size={30} />
                 {isCompleted ? (
                     <Button title={"Completed"} mode={"dark"} disabled={isCompleted} onPress={() => { }} />
@@ -156,44 +259,49 @@ const OrderDetails = ({ route, navigation }: ProfileScreenProps) => {
                     </>
                 )}
 
-                {isCompleted &&
+                {isCompleted && (
                     <>
                         <Spacer size={20} />
                         <Text style={{ fontSize: 16, fontWeight: 'bold' }}>Given Feedback </Text>
                         <Spacer size={5} />
-                        <Text style={{ fontSize: 14, fontWeight: 'bold' }}>Pickup Experience: </Text>
-                        <View style={{ flexDirection: 'row', alignItems: 'center' }}>
-                            <MIcons name='star' size={15} color='orange' />
-                            <MIcons name='star' size={15} color='orange' />
-                            <MIcons name='star' size={15} color='orange' />
-                            <MIcons name='star' size={15} color='orange' />
-                            <Spacer horizontal size={5} />
-                            <Text style={{ fontSize: 14 }}>4.6</Text>
-                        </View>
-                        <Spacer size={5} />
-                        <Text style={{ fontSize: 14, fontWeight: 'bold' }}>Freshness: </Text>
-                        <View style={{ flexDirection: 'row', alignItems: 'center' }}>
-                            <MIcons name='star' size={15} color='orange' />
-                            <MIcons name='star' size={15} color='orange' />
-                            <MIcons name='star' size={15} color='orange' />
-                            <Spacer horizontal size={5} />
-                            <Text style={{ fontSize: 14 }}>3.5</Text>
-                        </View>
-                        <Spacer size={5} />
-                        <Text style={{ fontSize: 14, fontWeight: 'bold' }}>Flavor: </Text>
-                        <View style={{ flexDirection: 'row', alignItems: 'center' }}>
-                            <MIcons name='star' size={15} color='orange' />
-                            <MIcons name='star' size={15} color='orange' />
-                            <MIcons name='star' size={15} color='orange' />
-                            <MIcons name='star' size={15} color='orange' />
-                            <MIcons name='star' size={15} color='orange' />
-                            <Spacer horizontal size={5} />
-                            <Text style={{ fontSize: 14 }}>5</Text>
-                        </View>
+                        {isLoadingFeedback ? (
+                            <Text style={{ fontSize: 14 }}>Loading your feedback...</Text>
+                        ) : feedbackData ? (
+                            <>
+                                <Text style={{ fontSize: 14, fontWeight: 'bold' }}>Pickup Experience: </Text>
+                                <View style={{ flexDirection: 'row', alignItems: 'center' }}>
+                                    {renderStars(calculateAverageFeedback(feedbackData).pickupExperience)}
+                                    <Spacer horizontal size={5} />
+                                    <Text style={{ fontSize: 14 }}>{formatrRating(calculateAverageFeedback(feedbackData).pickupExperience)}</Text>
+                                </View>
+                                <Spacer size={5} />
+                                <Text style={{ fontSize: 14, fontWeight: 'bold' }}>Freshness: </Text>
+                                <View style={{ flexDirection: 'row', alignItems: 'center' }}>
+                                    {renderStars(calculateAverageFeedback(feedbackData).freshness)}
+                                    <Spacer horizontal size={5} />
+                                    <Text style={{ fontSize: 14 }}>{formatrRating(calculateAverageFeedback(feedbackData).freshness)}</Text>
+                                </View>
+                                <Spacer size={5} />
+                                <Text style={{ fontSize: 14, fontWeight: 'bold' }}>Flavor: </Text>
+                                <View style={{ flexDirection: 'row', alignItems: 'center' }}>
+                                    {renderStars(calculateAverageFeedback(feedbackData).flavor)}
+                                    <Spacer horizontal size={5} />
+                                    <Text style={{ fontSize: 14 }}>{formatrRating(calculateAverageFeedback(feedbackData).flavor)}</Text>
+                                </View>
+                                {feedbackData.comment && (
+                                    <>
+                                        <Spacer size={5} />
+                                        <Text style={{ fontSize: 14, fontWeight: 'bold' }}>Your Comment: </Text>
+                                        <Text style={{ fontSize: 14, fontStyle: 'italic' }}>"{feedbackData.comment}"</Text>
+                                    </>
+                                )}
+                            </>
+                        ) : (
+                            <Text style={{ fontSize: 14 }}>No feedback given yet</Text>
+                        )}
                         <Spacer size={100} />
-
                     </>
-                }
+                )}
             </ScrollView>
 
             {/* Confirmation Code Modal */}

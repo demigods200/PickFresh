@@ -51,7 +51,7 @@ const CREATE_ACCOUNT_INPUTS = [
 	// { label: 'City', key: 'city', type: 'string' },
 	// { label: 'State', key: 'state', type: 'string' },
 	// { label: 'Country', key: 'country', type: 'string' },
-	// { label: 'Zip Code', key: 'zipCode', type: 'string' },
+	// { label: 'Zip Code', key: 'zipcode', type: 'string' },
 	// { label: 'Gender', key: 'gender', type: 'gender' },
 
 ]
@@ -68,7 +68,7 @@ type ProfileInput = {
 	city: string;
 	state: string;
 	country: string;
-	zipCode: string;
+	zipcode: string;
 	gender: 'MALE' | 'FEMALE' | '';
 
 }
@@ -86,7 +86,7 @@ const CreateAccountScreen = ({ navigation }: ApplicationScreenProps) => {
 		city: "",
 		state: "",
 		country: "",
-		zipCode: "",
+		zipcode: "",
 		gender: '',
 
 	});
