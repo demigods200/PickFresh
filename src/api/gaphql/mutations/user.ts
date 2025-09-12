@@ -25,6 +25,10 @@ const SIGN_IN_WITH_FIREBASE = gql`
       user {
       id
       email
+      firstName
+      lastName
+      phoneNumber
+      userType
     }
     }
   }
@@ -43,10 +47,6 @@ const SIGN_IN_BY_EMAIL_PASSWORD = gql`
     user {
       id
       email
-      firstName
-      lastName
-      phoneNumber
-      userType
     }
   }
 }
@@ -88,6 +88,25 @@ mutation AddBankAccount($bankInfo: BankInput!, $sellerId: String!) {
 }
 `
 
+const SIGN_IN_WITH_FIREBASE_TOKEN = gql`
+mutation SignInWithFirebase($idToken: String!) {
+  signInWithFirebase(idToken: $idToken) {
+    auth {
+      token
+      expiresIn
+    }
+    user {
+      id
+      email
+      createdAt
+      firstName
+      lastName
+      phoneNumber
+      userType
+    }
+  }
+}
+`
 
 
-export default { REGISTER_USER, SIGN_IN_WITH_FIREBASE, SIGN_IN_BY_EMAIL_PASSWORD, VALIDATE_TOKEN, UPDATE_USER_PROFILE, RESET_PASSWORD, ADD_BANK_ACCOUNT };
+export default { REGISTER_USER, SIGN_IN_WITH_FIREBASE, SIGN_IN_BY_EMAIL_PASSWORD, VALIDATE_TOKEN, UPDATE_USER_PROFILE, RESET_PASSWORD, ADD_BANK_ACCOUNT, SIGN_IN_WITH_FIREBASE_TOKEN };

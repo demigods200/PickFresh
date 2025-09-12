@@ -101,6 +101,20 @@ class UserService {
       return false;
     }
   };
+
+  signInWithFirebaseToken = async (idToken: string) => {
+    try {
+      const client = createApolloClient();
+      const response = await client.mutate({
+        mutation: userMutations.SIGN_IN_WITH_FIREBASE_TOKEN,
+        variables: { idToken },
+      });
+      return response.data?.signInWithFirebaseToken;
+    } catch (error) {
+      console.error('❌ Error signing in with Firebase token:', error);
+      return null;
+    }
+  };  
 }
 
 export default new UserService();

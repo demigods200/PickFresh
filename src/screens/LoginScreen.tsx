@@ -47,6 +47,8 @@ const LoginScreen = ({ navigation }: ApplicationScreenProps) => {
 		try {
 			const user = await signUpWithGoogle();
 
+			console.log("user: ", user);
+
 			const res = await signInWithFirebase({
 				variables: {
 					idToken: user
@@ -59,6 +61,7 @@ const LoginScreen = ({ navigation }: ApplicationScreenProps) => {
 				// ✅ SAVE AUTH TOKEN TO STORAGE
 				storage.set('authToken', res.data.signInWithFirebase.auth.token);
 				console.log("✅ Auth token saved to storage");
+				console.log("user: ", res.data.signInWithFirebase.user);
 				
 				try{
 					const validationRes = await validateToken({
@@ -71,11 +74,17 @@ const LoginScreen = ({ navigation }: ApplicationScreenProps) => {
 					if(validationRes.data){
 						console.log("Token validation success: ", validationRes.data.validateToken);
 						saveUserId(validationRes.data.validateToken.id);
+
 						
 						// Update user store
 						setUser({
 							id: validationRes.data.validateToken.id,
-							email: validationRes.data.validateToken.email
+							email: validationRes.data.validateToken.email,
+							firstName: res.data.signInWithFirebase.user.firstName,
+							lastName: res.data.signInWithFirebase.user.lastName,
+							phoneNumber: res.data.signInWithFirebase.user.phoneNumber,
+							userType: res.data.signInWithFirebase.user.userType
+					
 						});
 						setAuthenticated(true);
 						

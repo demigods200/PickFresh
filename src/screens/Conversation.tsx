@@ -26,8 +26,8 @@ const automatedMessages = [
     'Appreciate it'
 ];
 
-const Conversation = ({navigation, route}) => {
-    const [messages, setMessages] = useState([]);
+const Conversation = ({navigation   , route}: any) => {
+    const [messages, setMessages] = useState<any[]>([]);
     const [input, setInput] = useState('');
 
     const recipientName = route.params?.name || 'XXXX';
@@ -37,7 +37,7 @@ const Conversation = ({navigation, route}) => {
             title: recipientName,})   
     },[])
 
-    const handleSend = (text) => {
+    const handleSend = (text: any) => {
         if (!text.trim()) return;
         const newMessage = {
             id: Date.now().toString(),
@@ -45,11 +45,11 @@ const Conversation = ({navigation, route}) => {
             timestamp: new Date(),
             sender: 'user', // or 'seller'
         };
-        setMessages((prev) => [newMessage, ...prev]);
+        setMessages((prev: any) => [newMessage, ...prev]);
         setInput('');
     };
 
-    const renderItem = ({ item }) => (
+    const renderItem = ({ item }: any) => (
         <View
             style={[
                 styles.messageContainer,
@@ -70,7 +70,7 @@ const Conversation = ({navigation, route}) => {
                 <FlatList
                     data={messages}
                     renderItem={renderItem}
-                    keyExtractor={(item) => item.id}
+                    keyExtractor={(item: any) => item.id}
                     contentContainerStyle={styles.chatList}
                 />
             </View>
@@ -82,7 +82,7 @@ const Conversation = ({navigation, route}) => {
                     showsHorizontalScrollIndicator={false}
                     contentContainerStyle={styles.autoButtonsContainer}
                 >
-                    {automatedMessages.map((msg, index) => (
+                    {automatedMessages.map((msg: any, index: any) => (
                         <TouchableOpacity key={index} style={styles.autoButton} onPress={() => handleSend(msg)}>
                             <MIcons name="message-text" size={16} color="#333" />
                             <Text style={styles.autoButtonText}>{msg}</Text>
