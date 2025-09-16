@@ -7,7 +7,7 @@ export interface UserInfo {
   lastName: string;
   email: string;
   phoneNumber: string;
-  userType: "buyer" | "seller" | "admin";
+  userType: "buyer" | "seller" | undefined;
   address: {
     street: string;
     city: string;

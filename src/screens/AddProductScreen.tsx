@@ -231,7 +231,7 @@ const AddProductScreen = ({ navigation, route }: ProfileScreenProps) => {
     const [typeItems, setTypeItems] = useState([]);
 
     const [varietyOpen, setVarietyOpen] = useState(false);
-    const [variety, setVariety] = useState(formData.variety || null);
+    const [variety, setVariety] = useState(formData.variety || "");
     const [varietyItems, setVarietyItems] = useState([]);
 
     const [price, setPrice] = useState<string>('');
@@ -359,12 +359,12 @@ const AddProductScreen = ({ navigation, route }: ProfileScreenProps) => {
             }
         };
 
-        const onLocationSuccess = (position) => {
+        const onLocationSuccess = (position: any) => {
             const { latitude, longitude } = position.coords;
             reverseGeocode(latitude, longitude);
         };
 
-        const onLocationError = (error) => {
+        const onLocationError = (error: any) => {
             console.error('Geolocation error:', error);
             showCustomAlert('Error', 'Unable to get your current location.', 'error');
         };
@@ -372,7 +372,7 @@ const AddProductScreen = ({ navigation, route }: ProfileScreenProps) => {
         requestLocationPermission();
     }, []);
 
-    const reverseGeocode = async (latitude, longitude) => {
+    const reverseGeocode = async (latitude: number, longitude: number) => {
 
         try {
             const apiKey = "AIzaSyDzHyPGPiyk71S9NJl1t6TL06nSuacAATw";
@@ -383,8 +383,8 @@ const AddProductScreen = ({ navigation, route }: ProfileScreenProps) => {
 
             if (data.status === 'OK') {
                 const address = data.results[0];
-                const getComponent = (type) =>
-                    address.address_components.find((c) => c.types.includes(type))?.long_name || '';
+                const getComponent = (type: string) =>
+                    address.address_components.find((c: any) => c.types.includes(type))?.long_name || '';
 
                 const street = `${getComponent('street_number')} ${getComponent('route')}`.trim();
 
@@ -410,17 +410,44 @@ const AddProductScreen = ({ navigation, route }: ProfileScreenProps) => {
     useEffect(() => {
         if (subCategory) {
             setTypeItems(typeOptions[subCategory] || []);
-            setType(null);
+            setType('');
         }
     }, [subCategory]);
 
     useEffect(() => {
         if (type) {
-            const varieties = varietyOptions[type] || [];
+            const varieties = varietyOptions[type as keyof typeof varietyOptions] || [];
             setVarietyItems(varieties.map(v => ({ label: v, value: v })));
-            setVariety(null);
+            setVariety('');
         }
     }, [type]);
+
+    // Comprehensive validation function
+    const validateForm = () => {
+        const missingFields = [];
+        
+        if (listingName.trim() === '') missingFields.push('Product Name');
+        if (mainCategory === null) missingFields.push('Main Category');
+        if (subCategory === null) missingFields.push('Sub Category');
+        if (type === null) missingFields.push('Type');
+        if (description.trim() === '') missingFields.push('Description');
+        if (photos.length === 0) missingFields.push('Product Photos');
+        
+        const values = Object.values(location);
+        const hasAtLeastOneValue = values.some(val => val && String(val).trim() !== '');
+        if (!hasAtLeastOneValue) missingFields.push('Location');
+        
+        if (wholeValue === null && centsValue === null) missingFields.push('Price');
+        if (quantity.trim() === '') missingFields.push('Quantity');
+        if (unit === null) missingFields.push('Unit');
+        if (size === null) missingFields.push('Size');
+        if (bagsAvailable.trim() === '') missingFields.push('Bags Available');
+        if (date === null) missingFields.push('Pickup Date');
+        if (startTime === null) missingFields.push('Start Time');
+        if (endTime === null) missingFields.push('End Time');
+        
+        return missingFields;
+    };
 
     const handleAddProduct = async () => {
         // Validate essential user info before adding product
@@ -461,10 +488,15 @@ const AddProductScreen = ({ navigation, route }: ProfileScreenProps) => {
         
         console.log('✅ AddProductScreen: User validation passed');
 
-        const values = Object.values(location);
-        const hasAtLeastOneValue = values.some(val => val && String(val).trim() !== '');
-        if (listingName.trim() === '' || mainCategory === null || subCategory === null || type === null || description.trim() === '' || photos.length === 0 || !hasAtLeastOneValue || (wholeValue === 0 && centsValue === 0) || quantity.trim() === '' || unit === null || size === null || bagsAvailable.trim() === '' || date === null || startTime === null || endTime === null) {
-            showCustomAlert('Oops!', 'Looks like you are missing a few details. Let us fill them in to add your product!', 'warning');
+        // Use comprehensive validation
+        const missingFields = validateForm();
+        if (missingFields.length > 0) {
+            const fieldList = missingFields.map(field => `• ${field}`).join('\n');
+            showCustomAlert(
+                'Missing Required Information', 
+                `Please fill in the following required fields:\n\n${fieldList}\n\nAll fields are required to create your product listing.`, 
+                'warning'
+            );
             return;
         }
 
@@ -482,15 +514,15 @@ const AddProductScreen = ({ navigation, route }: ProfileScreenProps) => {
         setFormData({
             seller: currentUserId, // Use user's actual name for display
             name: listingName,
-            category: mainCategory,
-            subCategory: subCategory,
-            type: type,
-            variety: variety || null,
+            category: mainCategory || '',
+            subCategory: subCategory || '',
+            type: type || '',
+            variety: variety || '',
             description: description,
             price: price,
             quantity: Number(quantity),
-            unit: unit,
-            size: size,
+            unit: unit || '',
+            size: size || '',
             bagsAvailable: Number(bagsAvailable),
             address: location,
             pickupSchedule: {
@@ -744,7 +776,8 @@ const AddProductScreen = ({ navigation, route }: ProfileScreenProps) => {
                     value={variety}
                     setValue={setVariety}
                     items={varietyItems}
-                    
+                    placeholder="No variety"
+                    placeholderStyle={{ color: '#999' }}
                     listMode="SCROLLVIEW"
                     style={{ borderColor: config.colors.darkGray }}
                     zIndex={2000}
@@ -792,8 +825,8 @@ const AddProductScreen = ({ navigation, route }: ProfileScreenProps) => {
                         placeholder='Street Number, Route, City, State, Country, Zip Code'
                         fetchDetails={true}
                         onPress={(data, details = null) => {
-                            const getComponent = (type) =>
-                                details?.address_components?.find(c => c.types.includes(type))?.long_name || '';
+                            const getComponent = (type: string) =>
+                                details?.address_components?.find((c: any) => c.types.includes(type))?.long_name || '';
 
                             const streetNumber = getComponent('street_number');
                             const route = getComponent('route');
@@ -880,7 +913,7 @@ const AddProductScreen = ({ navigation, route }: ProfileScreenProps) => {
                 <Button title='Use Current Location' onPress={() => {
 
                     const fullAddress = `${location.street}, ${location.city}, ${location.state}, ${location.zipcode}, ${location.country}`;
-                    placesRef.current?.setAddressText(fullAddress);
+                    placesRef.current?.setAddressText?.(fullAddress);
 
                 }} />
 

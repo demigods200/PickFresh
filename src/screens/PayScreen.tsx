@@ -97,6 +97,8 @@ const PayScreen = ({ route, navigation }: PayScreenProps) => {
             })
 
             const clientSecret = response.data.createPaymentIntent
+            console.log("clientSecret", clientSecret)
+            console.log("currentUserId", currentUserId)
 
             if (!clientSecret) {
                 console.error('No client secret returned');

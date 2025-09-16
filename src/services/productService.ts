@@ -12,7 +12,7 @@ export interface ProductFormData {
   category: string;
   subCategory: string;
   type: string;
-  variety: string | null;
+  variety: string;
   description: string;
   price: number;
   quantity: number;
@@ -74,6 +74,7 @@ const realProductService: ProductService = {
 
 
     console.log("product service formdata", formData);
+    console.log("variety value:", formData.variety, "type:", typeof formData.variety);
 
     try {
       const response = await client.mutate({
@@ -86,7 +87,7 @@ const realProductService: ProductService = {
             category: formData.category,
             subCategory: formData.subCategory,
             type: formData.type,
-            variety: formData.variety || '',
+            variety: formData.variety || "",
             description: formData.description,
             price: formData.price,
             quantity: formData.quantity,
@@ -131,6 +132,9 @@ const realProductService: ProductService = {
 
     // Create FormData for multipart upload
     const uploadFormData = new FormData();
+    
+    console.log("createProduct formdata", formData);
+    console.log("variety value:", formData.variety, "type:", typeof formData.variety);
 
     const operations = {
       query: `
@@ -174,7 +178,7 @@ const realProductService: ProductService = {
           category: formData.category,
           subCategory: formData.subCategory,
           type: formData.type,
-          variety: formData.variety || '',
+          variety: formData.variety || "",
           description: formData.description,
           price: formData.price,
           quantity: formData.quantity,

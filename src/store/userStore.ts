@@ -25,7 +25,7 @@ interface User {
     phoneNumber?: string;
     profileImage?: string;
     address?: unknown;
-    userType?: 'buyer' | 'seller' | 'admin';
+    userType?: 'buyer' | 'seller' | undefined;
     bankInformation?: BankInformation;
     storeInformation?: StoreInformation;
 }
@@ -122,7 +122,7 @@ const useUserStore = create<UserStore>((set) => ({
                         firstName: '',
                         lastName: '',
                         phoneNumber: '',
-                        userType: null
+                        userType: undefined
                     },
                     isAuthenticated: true,
                     isLoading: false
@@ -138,7 +138,7 @@ const useUserStore = create<UserStore>((set) => ({
                     firstName: '',
                     lastName: '',
                     phoneNumber: '',
-                    userType: null
+                    userType: undefined
                 },
                 isAuthenticated: true,
                 isLoading: false

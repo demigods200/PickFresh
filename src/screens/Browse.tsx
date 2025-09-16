@@ -64,7 +64,7 @@ type ProductItemType = {
   type: string;
   unit: string;
   updatedAt: string;
-  variety: string;
+  variety: string | "";
 }
 
 
@@ -728,9 +728,9 @@ const styles = StyleSheet.create({
     shadowRadius: 2,
   },
   markerImage: {
-    width: 35,
-    height: 35,
-    borderRadius: 4,
+    width: 100,
+    height: 100,
+    borderRadius: 8,
     marginBottom: 4,
   },
   filterButton: {

@@ -94,8 +94,8 @@ const MainTabNavigator = () => {
                 animationEnabled: true,
                 animationTypeForReplace: 'push',
             })}>
-            <Tab.Screen name='DiscoverStack' component={DiscoverStackNavigator} />
             <Tab.Screen name='BrowseStack' component={BrowserStackNavigator} />
+            <Tab.Screen name='DiscoverStack' component={DiscoverStackNavigator} />
             <Tab.Screen name='FavouritesStack' component={FavouritesStackNavigator} />
             <Tab.Screen name='ProfileStack' component={ProfileStackNavigator} />
         </Tab.Navigator>

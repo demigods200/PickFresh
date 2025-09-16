@@ -13,12 +13,19 @@ type ProductType = {
     quantity: number;
     unit: string;
     image: ImageSourcePropType;
-    location: string;
+    location: {
+        __typename: string;
+        city: string;
+        state: string;
+        country: string;
+        zipcode: string;
+        street: string;
+    };
     rating: number;
     size: string;
 }
 
-const SellerProducts = ({navigation}) => {
+const SellerProducts = ({navigation}: {navigation: any}) => {
     const { user } = useUserStore();
     
     const [query, setQuery] = useState('');
@@ -87,7 +94,7 @@ const SellerProducts = ({navigation}) => {
 
     const renderItem = ({ item }: { item: ProductType }) => {
         return (
-            <ProductItem fromSeller image={item.image} location={item.location} onPress={() => navigation.navigate('ProductDetails', { item: item })} price={item.price} quantity={item.quantity} rating={item.rating} size={item.size} title={item.name} unit={item.unit} seller={item.seller} />
+            <ProductItem fromSeller image={item.image} location={item.location} onPress={() => navigation.navigate('ProductDetails', { item: item })} price={item.price} quantity={item.quantity}  rating={item.rating} size={item.size} title={item.name} unit={item.unit} seller={item.seller} />
         )
     }
 

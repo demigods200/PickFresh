@@ -40,6 +40,14 @@ type ProductType = {
     address: string;
     numberOfRates: number;
     rating: number;
+    location: {
+        __typename: string;
+        city: string;
+        state: string;
+        country: string;
+        zipcode: string;
+        street: string;
+    };
     quantity: number;
     seller: string; // This is now the seller ID
     size: string;
@@ -98,7 +106,7 @@ const ProductItem = ({ image, onPress, title, rating, location, price, quantity,
             </View>
             <View style={{ flex: 2 }}>
                 <View style={styles.detailsContainer}>
-                    <Text style={styles.title} numberOfLines={1}>{`${title} (${variety})`}</Text>
+                    <Text style={styles.title} numberOfLines={1}>{variety ? `${title} (${variety})` : title}</Text>
                     {!fromSeller && <View style={styles.rowContainer}>
                         <MIcons name='account' size={15} color={config.colors.background} />
                         <Text style={styles.detailsText}>{sellerDisplayName}</Text>

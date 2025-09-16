@@ -35,8 +35,8 @@ export const initializeFirebase = async () => {
 export const initializeGoogleSignin = () => {
   GoogleSignin.configure({
     webClientId: WEB_CLIENT_ID,
-    offlineAccess: true,
-    forceCodeForRefreshToken: true,
+    offlineAccess: false, // Remove offline access to avoid consent screen
+    forceCodeForRefreshToken: false, // Remove refresh token requirement
   });
   console.log('Google Sign-in configured with:', WEB_CLIENT_ID);
 };

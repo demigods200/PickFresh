@@ -157,9 +157,6 @@ const Orders = ({ navigation }: ProfileScreenProps) => {
                             <Text style={{ backgroundColor: orderStatus === 'pending' ? '#FFA500' : 'green', color: 'white', ...styles.status }} numberOfLines={1}>
                                 {orderStatus === 'pending' ? 'Pending' : 'Completed'}
                             </Text>
-                            {isBackendOrder && (
-                                <Text style={styles.backendIndicator}>🌐 Backend</Text>
-                            )}
                         </View>
                     </View>
                 </View>

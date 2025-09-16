@@ -10,7 +10,7 @@ interface ProductFormData {
   category: string;
   subCategory: string;
   type: string;
-  variety: string | null;
+  variety: string | "";
   description: string;
   price: number;
   quantity: number;
@@ -67,7 +67,7 @@ const initialFormData: ProductFormData = {
   category: '',
   subCategory: '',
   type: '',
-  variety: null,
+  variety: "",
   description: '',
   price: 0,
   quantity: 0,
@@ -139,7 +139,7 @@ const useProductStore = create<ProductStore>((set, get) => ({
         category: product.category,
         subCategory: product.subCategory,
         type: product.type,
-        variety: product.variety,
+        variety: product.variety || "",
         description: product.description,
         price: product.price,
         quantity: product.quantity,
@@ -191,6 +191,8 @@ const useProductStore = create<ProductStore>((set, get) => ({
       if (mode === 'create') {
         // Create new product using backend service
         const result = await productService.createProduct(formData);
+        console.log("formdata", formData)
+        console.log("result", result)
   
       } else {
         // Update existing product using backend service
