@@ -14,8 +14,27 @@ const OrderDetails = ({ route, navigation }: ProfileScreenProps) => {
     const { id, status } = route.params as { id: string; status: string }
     const { getOrderById, updateOrderStatus, validateConfirmationCode } = useOrderStore()
     const data = getOrderById(id)
-    const fruitImage = { uri: data?.image }
     const defaultImage = require('../images/default.png')
+    
+    // Format image source for React Native - same logic as Orders.tsx
+    let imageSource = defaultImage;
+    if (data?.image && typeof data.image === 'string') {
+        if (data.image.startsWith('http')) {
+            // Remote image - use uri format
+            imageSource = { uri: data.image };
+        } else if (data.image.includes('\\')) {
+            // Windows path - convert to web URL
+            const fileName = data.image.split('\\').pop();
+            imageSource = { uri: `https://pickfresh.ngrok.app/uploads/${fileName}` };
+        } else if (data.image.includes('/')) {
+            // Unix path - extract filename from path
+            const fileName = data.image.split('/').pop();
+            imageSource = { uri: `https://pickfresh.ngrok.app/uploads/${fileName}` };
+        } else {
+            // If it's just a filename, use it directly
+            imageSource = { uri: `https://pickfresh.ngrok.app/uploads/${data.image}` };
+        }
+    }
     const isCompleted = data?.status === 'completed'
     
     // Calculate price per item to fix the pricing logic
@@ -164,7 +183,7 @@ const OrderDetails = ({ route, navigation }: ProfileScreenProps) => {
     return (
         <View style={{ flex: 1, position: 'relative' }}>
             <ScrollView style={{ flex: 1, padding: 20 }}>
-                <Image source={data?.image ? fruitImage : defaultImage} resizeMode="cover" style={{ width: 120, height: 120, borderRadius: 10 }} />
+                <Image source={imageSource} resizeMode="cover" style={{ width: 120, height: 120, borderRadius: 10 }} />
                 <Spacer />
                 <Text style={{ fontSize: 20, fontWeight: 'bold' }}>{data?.name}</Text>
                 <View style={{ flexDirection: 'row', alignItems: 'flex-end' }}>

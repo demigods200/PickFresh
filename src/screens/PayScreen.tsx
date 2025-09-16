@@ -296,7 +296,7 @@ const PayScreen = ({ route, navigation }: PayScreenProps) => {
                         </Text>
                         <Spacer size={20} />
                         <Button
-                            title="OK"
+                            title="View My Orders"
                             mode='green'
                             onPress={() => {
                                 setIsSuccessModalVisible(false);
