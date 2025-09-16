@@ -21,9 +21,13 @@ const options = ['Yes', 'Somewhat', 'No'];
 
 const OrderFeedback = ({ route, navigation }: ProfileScreenProps) => {
     // Get productId from route params or order store
-    const { productId, orderId } = (route.params as any) || {};
+    const { productId, orderId } = route.params || {};
     const { getOrderById } = useOrderStore();
     
+    console.log("=======================")
+    console.log("productId", productId);
+    console.log("orderId", orderId);
+    console.log("=======================")
     // Get order data to extract productId if not provided
     const orderData = orderId ? getOrderById(orderId) : null;
     const finalProductId = productId || orderData?.originalOrder?.items?.[0]?.product?.id;
@@ -69,12 +73,14 @@ const OrderFeedback = ({ route, navigation }: ProfileScreenProps) => {
                 // ripenessSatisfaction: ripenessSatisfaction, // Remove if not supported by backend
                 comment: additionalComment
             });
-            
+
             if (res) {
+
+
                 Alert.alert(
                     "Feedback Submitted", 
                     "Thank you for your feedback! It helps us improve our service.", 
-                    [{ text: "OK", onPress: () => navigation.goBack() }]
+                    [{ text: "View my Orders", onPress: () => navigation.navigate('Orders') }]
                 );
             } else {
                 Alert.alert('Error', 'Failed to submit feedback. Please try again.');

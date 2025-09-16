@@ -62,7 +62,10 @@ export type ProfileStackParamList = {
         id: string;
         status: string;
     },
-    OrderFeedback: undefined;
+    OrderFeedback: {
+        productId?: string;
+        orderId?: string;
+    };
     StoreLogin: undefined;
     AccountDetails: undefined;
     StoreProducts: undefined;

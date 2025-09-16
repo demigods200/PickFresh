@@ -1,4 +1,5 @@
-import { useEffect, useState } from "react"
+import { useFocusEffect } from "@react-navigation/native"
+import React, { useEffect, useState } from "react"
 import { Alert, Image, ScrollView, StyleSheet, Text, TextInput, View } from "react-native"
 import MIcons from 'react-native-vector-icons/MaterialCommunityIcons'
 import { Button, Spacer } from "../components/atoms"
@@ -12,8 +13,16 @@ import { ProfileScreenProps } from "../types/navigation"
 const OrderDetails = ({ route, navigation }: ProfileScreenProps) => {
 
     const { id, status } = route.params as { id: string; status: string }
-    const { getOrderById, updateOrderStatus, validateConfirmationCode } = useOrderStore()
+    const { getOrderById, updateOrderStatus, validateConfirmationCode, fetchOrders } = useOrderStore()
     const data = getOrderById(id)
+    
+    // Refresh order data when screen comes into focus
+    useFocusEffect(
+        React.useCallback(() => {
+            console.log('🔄 OrderDetails: Screen focused, refreshing order data...');
+            fetchOrders();
+        }, [fetchOrders])
+    );
     const defaultImage = require('../images/default.png')
     
     // Format image source for React Native - same logic as Orders.tsx
@@ -35,7 +44,12 @@ const OrderDetails = ({ route, navigation }: ProfileScreenProps) => {
             imageSource = { uri: `https://pickfresh.ngrok.app/uploads/${data.image}` };
         }
     }
-    const isCompleted = data?.status === 'completed'
+    const isCompleted = data?.status === 'completed' || data?.status === 'complete'
+    
+    // Debug status values
+    console.log('🔍 OrderDetails: Order data:', data);
+    console.log('🔍 OrderDetails: Order status:', data?.status);
+    console.log('🔍 OrderDetails: Is completed:', isCompleted);
     
     // Calculate price per item to fix the pricing logic
     const pricePerItem = data?.price && data?.quantity && data.quantity > 0 
@@ -265,7 +279,7 @@ const OrderDetails = ({ route, navigation }: ProfileScreenProps) => {
                 <Text style={{ fontSize: 16, textAlign: 'right', fontWeight: 'bold' }}>{`Total: $${((pricePerItem / 100) * (data?.quantity || 0)).toFixed(2)}`}</Text>
                 <Spacer size={30} />
                 {isCompleted ? (
-                    <Button title={"Completed"} mode={"dark"} disabled={isCompleted} onPress={() => { }} />
+                    <Button title={"Pickup Confirmed"} mode={"dark"} disabled={isCompleted} onPress={() => { }} />
                 ) : (
                     <>
                         <Button 
@@ -380,7 +394,7 @@ const OrderDetails = ({ route, navigation }: ProfileScreenProps) => {
                     style={styles.modalOverlay}
                     onTouchEnd={() => {
                         setShowSuccessModal(false)
-                        navigation.goBack()
+                        navigation.navigate('Orders')
                     }}
                 >
                     <View 
@@ -399,7 +413,11 @@ const OrderDetails = ({ route, navigation }: ProfileScreenProps) => {
                                     mode="green" 
                                     onPress={() => {
                                         setShowSuccessModal(false)
-                                        navigation.navigate('OrderFeedback')
+                                        const productId = data?.originalOrder?.items?.[0]?.product?.id;
+                                        navigation.navigate('OrderFeedback', { 
+                                            productId: productId,
+                                            orderId: id 
+                                        })
                                     }}
                                 />
                             </View>
@@ -409,7 +427,7 @@ const OrderDetails = ({ route, navigation }: ProfileScreenProps) => {
                                     mode="dark" 
                                     onPress={() => {
                                         setShowSuccessModal(false)
-                                        navigation.goBack()
+                                        navigation.navigate('Orders')
                                     }}
                                 />
                             </View>
