@@ -35,6 +35,8 @@ interface ProductFormData {
     name: string;
     type: string;
   }>;
+  createdAt: Date;
+  updatedAt: Date;
 }
 
 interface ProductStore {
@@ -87,6 +89,8 @@ const initialFormData: ProductFormData = {
     endTime: null,
     repeat: 'One-time'
   },
+  createdAt: new Date(),
+  updatedAt: new Date(),
   photos: []
 };
 
@@ -163,7 +167,9 @@ const useProductStore = create<ProductStore>((set, get) => ({
           uri: photo,
           type: 'image/jpeg',
           name: 'product-image.jpg'
-        })) || []
+        })) || [],
+        createdAt: product.createdAt,
+        updatedAt: product.updatedAt
       };
 
       set({

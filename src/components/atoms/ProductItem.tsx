@@ -101,12 +101,12 @@ const ProductItem = ({ image, onPress, title, rating, location, price, quantity,
     const productLocation = location ? `${location.street}, ${location.city}, ${location.state}, ${location.zipcode}, ${location.country}` : 'Unknown Location';
     return (
         <TouchableOpacity style={[styles.container, { height: fromSeller ? 90 : 120 }]} onPress={onPress}>
-            <View style={{ flex: 1.2 }}>
+            <View style={{ flex: 1 }}>
                 <Image source={image ? fruitImage : defaultImage} resizeMode="cover" style={styles.imageStyle} />
             </View>
             <View style={{ flex: 2 }}>
                 <View style={styles.detailsContainer}>
-                    <Text style={styles.title} numberOfLines={1}>{variety ? `${title} (${variety})` : title}</Text>
+                    <Text style={styles.title} numberOfLines={1}>{ variety ? `${title} (${variety})` : title}</Text>
                     {!fromSeller && <View style={styles.rowContainer}>
                         <MIcons name='account' size={15} color={config.colors.background} />
                         <Text style={styles.detailsText}>{sellerDisplayName}</Text>

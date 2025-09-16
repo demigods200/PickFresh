@@ -125,20 +125,26 @@ const StoreProducts = ({ navigation }: ProfileScreenProps) => {
 				return matches;
 			});
 
+			// Sort products by creation time (newest to oldest)
+			const sortedProducts = filteredProducts.sort((a, b) => {
+				return new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime();
+			});
+
 			console.log(
 				"🔍 StoreProducts: Seller products found:",
 				filteredProducts.length
 			);
 			console.log(
-				"🔍 StoreProducts: Filtered products:",
-				filteredProducts.map((p) => ({
+				"🔍 StoreProducts: Sorted products by creation time:",
+				sortedProducts.map((p) => ({
 					id: p.id,
 					name: p.name,
 					seller: p.seller,
+					createdAt: p.createdAt,
 				}))
 			);
 
-			setProducts(filteredProducts);
+			setProducts(sortedProducts);
 		} else {
 			console.log(
 				"🔍 StoreProducts: Not filtering - missing data or user ID"

@@ -1,8 +1,7 @@
 import { useEffect, useState } from "react";
 import { Alert, ImageSourcePropType, Text, TextInput, TouchableOpacity, View } from "react-native";
-import { FlatList } from "react-native-gesture-handler";
 import MIcons from 'react-native-vector-icons/MaterialCommunityIcons';
-import { LineBreaker, NoMatches, ProductItem, Spacer } from "../components/atoms";
+import { LineBreaker, ProductItem, Spacer } from "../components/atoms";
 import useUserStore from "../store/userStore";
 import { checkEssentialUserInfo, getMissingEssentialFields } from "../utils/validation/profileValidation";
 
@@ -116,11 +115,11 @@ const SellerProducts = ({navigation}: {navigation: any}) => {
             <Spacer />
             {renderSearch()}
             <Spacer size={20} />
-            {data.length === 0 ? <NoMatches /> : <FlatList
+            {/* {data.length === 0 ? <NoMatches /> : <FlatList
                 data={data}
                 renderItem={renderItem}
                 keyExtractor={(item, index) => index.toString()}
-                showsVerticalScrollIndicator={false} />}
+                showsVerticalScrollIndicator={false} />} */}
 
         </View>
     )
