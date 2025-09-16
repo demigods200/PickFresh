@@ -1,7 +1,7 @@
 import { StackScreenProps } from "@react-navigation/stack";
 import moment from "moment";
-import React, { useEffect, useState } from "react";
-import { Dimensions, Image, ScrollView, Text, TouchableOpacity, View } from "react-native";
+import React, { useEffect, useRef, useState } from "react";
+import { Dimensions, Image, PanResponder, ScrollView, Text, TouchableOpacity, View } from "react-native";
 import MIcons from "react-native-vector-icons/MaterialCommunityIcons";
 import { Button, Spacer } from "../components/atoms";
 import userService from "../services/userService";
@@ -59,6 +59,9 @@ const ProductDetailScreen = ({
 	const [sellerDisplayName, setSellerDisplayName] =
 		useState<string>("Loading...");
 	const [currentImageIndex, setCurrentImageIndex] = useState(0);
+	const [isAutoPlaying, setIsAutoPlaying] = useState(true);
+	const [lastInteraction, setLastInteraction] = useState(Date.now());
+	const autoPlayRef = useRef<NodeJS.Timeout | null>(null);
 	const { user } = useUserStore();
 	const { setFormData, setMode, setCurrentProductId } = useProductStore();
 	
@@ -98,7 +101,62 @@ const ProductDetailScreen = ({
 	const imageUris = processImageUris(item.photos || []);
 	const defaultImage = require("../images/default.png");
 
-	// No need for scroll handler since we're using touch dots for navigation
+	// Handle user interaction (pause auto-play)
+	const handleUserInteraction = () => {
+		setIsAutoPlaying(false);
+		setLastInteraction(Date.now());
+		
+		// Resume auto-play after 8 seconds of inactivity
+		setTimeout(() => {
+			setIsAutoPlaying(true);
+		}, 8000);
+	};
+
+	// Auto-play timer effect
+	useEffect(() => {
+		if (imageUris.length <= 1 || !isAutoPlaying) {
+			if (autoPlayRef.current) {
+				clearInterval(autoPlayRef.current);
+				autoPlayRef.current = null;
+			}
+			return;
+		}
+
+		autoPlayRef.current = setInterval(() => {
+			setCurrentImageIndex(prev => 
+				prev === imageUris.length - 1 ? 0 : prev + 1
+			);
+		}, 4000); // 4 seconds
+
+		return () => {
+			if (autoPlayRef.current) {
+				clearInterval(autoPlayRef.current);
+				autoPlayRef.current = null;
+			}
+		};
+	}, [imageUris.length, isAutoPlaying]);
+
+	// Pan responder for swipe gestures
+	const panResponder = PanResponder.create({
+		onMoveShouldSetPanResponder: (evt, gestureState) => {
+			return Math.abs(gestureState.dx) > 10;
+		},
+		onPanResponderRelease: (evt, gestureState) => {
+			handleUserInteraction();
+			
+			if (gestureState.dx > 50) {
+				// Swipe right - previous image
+				setCurrentImageIndex(prev => 
+					prev === 0 ? imageUris.length - 1 : prev - 1
+				);
+			} else if (gestureState.dx < -50) {
+				// Swipe left - next image
+				setCurrentImageIndex(prev => 
+					prev === imageUris.length - 1 ? 0 : prev + 1
+				);
+			}
+		},
+	});
 
 	// Fetch seller display name when component mounts
 	useEffect(() => {
@@ -175,15 +233,17 @@ const ProductDetailScreen = ({
 			);
 		}
 
-		// Multiple images - show compact carousel
+		// Multiple images - show hybrid carousel
 		return (
 			<View style={{ alignItems: "center" }}>
-				{/* Current image display */}
-				<Image
-					source={{ uri: imageUris[currentImageIndex] }}
-					resizeMode="cover"
-					style={{ width: 180, height: 180, borderRadius: 10 }}
-				/>
+				{/* Current image display with swipe gestures */}
+				<View {...panResponder.panHandlers}>
+					<Image
+						source={{ uri: imageUris[currentImageIndex] }}
+						resizeMode="cover"
+						style={{ width: 180, height: 180, borderRadius: 10 }}
+					/>
+				</View>
 				
 				{/* Compact navigation dots */}
 				<View style={{ 
@@ -195,7 +255,10 @@ const ProductDetailScreen = ({
 					{imageUris.map((_, index) => (
 						<TouchableOpacity
 							key={index}
-							onPress={() => setCurrentImageIndex(index)}
+							onPress={() => {
+								setCurrentImageIndex(index);
+								handleUserInteraction();
+							}}
 							style={{
 								width: 6,
 								height: 6,
@@ -209,14 +272,24 @@ const ProductDetailScreen = ({
 					))}
 				</View>
 				
-				{/* Small image counter */}
-				<Text style={{ 
-					fontSize: 10, 
-					color: '#999', 
-					marginTop: 4 
-				}}>
-					{currentImageIndex + 1}/{imageUris.length}
-				</Text>
+				{/* Small image counter with auto-play indicator */}
+				<View style={{ flexDirection: 'row', alignItems: 'center', marginTop: 4 }}>
+					<Text style={{ 
+						fontSize: 10, 
+						color: '#999'
+					}}>
+						{currentImageIndex + 1}/{imageUris.length}
+					</Text>
+					{isAutoPlaying && (
+						<View style={{
+							width: 4,
+							height: 4,
+							borderRadius: 2,
+							backgroundColor: config.colors.background,
+							marginLeft: 6
+						}} />
+					)}
+				</View>
 			</View>
 		);
 	};
