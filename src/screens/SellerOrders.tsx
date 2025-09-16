@@ -1,6 +1,7 @@
 import { useFocusEffect } from "@react-navigation/native";
 import React, { useEffect } from "react";
 import { FlatList, Image, StyleSheet, Text, TouchableOpacity, View } from "react-native";
+import MIcons from 'react-native-vector-icons/MaterialCommunityIcons';
 import { Spacer } from "../components/atoms";
 import useOrderStore from "../store/orderStore";
 import { config } from "../themes/_config";
@@ -51,8 +52,12 @@ const SellerOrders = ({ navigation }: ProfileScreenProps) => {
                 // Windows path - convert to web URL
                 const fileName = orderImage.split('\\').pop();
                 imageSource = { uri: `https://pickfresh.ngrok.app/uploads/${fileName}` };
+            } else if (orderImage.includes('/')) {
+                // Unix path - extract filename from path
+                const fileName = orderImage.split('/').pop();
+                imageSource = { uri: `https://pickfresh.ngrok.app/uploads/${fileName}` };
             } else {
-                // If it's not a URL and not a Windows path, try to treat it as a filename
+                // If it's just a filename, use it directly
                 imageSource = { uri: `https://pickfresh.ngrok.app/uploads/${orderImage}` };
             }
         }
@@ -74,7 +79,7 @@ const SellerOrders = ({ navigation }: ProfileScreenProps) => {
                 style={styles.itemContainer} 
                 onPress={() => navigation.navigate('SellerOrderDetails', { id: item.id, status: orderStatus })}
             >
-                <View style={{ flex: .5 }}>
+                <View style={{ flex: 1 }}>
                     <Image 
                         source={imageSource} 
                         resizeMode="cover" 
@@ -83,9 +88,16 @@ const SellerOrders = ({ navigation }: ProfileScreenProps) => {
                 </View>
                 <View style={{ flex: 2 }}>
                     <View style={styles.detailsContainer}>
-                        <Text style={styles.title} numberOfLines={1}>{orderName}</Text>
-                        <Text style={styles.title} numberOfLines={1}>{orderBuyer}</Text>
-                        <Text style={styles.title} numberOfLines={1}>{orderAddress}</Text>
+                        {/* <Text style={styles.title} numberOfLines={1}>{orderName}</Text>
+                        <Text style={styles.title} numberOfLines={1}>{orderBuyer}</Text> */}
+                        <Text style={styles.title} numberOfLines={1}>
+                            <View style={styles.rowContainer}>
+                                <MIcons name="map-marker" size={15}></MIcons>
+                                <Text numberOfLines={1}>
+                                    {orderAddress}
+                                </Text>
+                            </View>
+                        </Text>
                         <Text style={styles.priceText}>
                             {item.items && item.items.length > 0 
                                 ? `$${(totalPrice / 100).toFixed(2)}` // Backend prices are in cents

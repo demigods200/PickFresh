@@ -2,7 +2,7 @@ import { useMutation } from "@apollo/client";
 import { initPaymentSheet, presentPaymentSheet } from "@stripe/stripe-react-native";
 import moment from "moment";
 import { useEffect, useState } from "react";
-import { Alert, Image, ScrollView, StyleSheet, Text, TouchableOpacity, View } from "react-native";
+import { Alert, Image, Modal, ScrollView, StyleSheet, Text, TouchableOpacity, View } from "react-native";
 import stripe from "../api/gaphql/mutations/stripe";
 // Removed mock data import - using real backend data
 import { StackScreenProps } from "@react-navigation/stack";
@@ -56,6 +56,7 @@ const PayScreen = ({ route, navigation }: PayScreenProps) => {
     const [itemCount, setItemCount] = useState(1);
     const [totalAmount, setTotalAmount] = useState<number>(price);
     const [isPaymentSheetLoading, setIsPaymentsheetLoading] = useState(false);
+    const [isSuccessModalVisible, setIsSuccessModalVisible] = useState(false);
     
     // Order store for creating orders after payment
     const { createOrder } = useOrderStore();
@@ -186,15 +187,7 @@ const PayScreen = ({ route, navigation }: PayScreenProps) => {
                 }, 2000);
                 
                 if (orderCreated) {
-                    Alert.alert(
-                        "🍓 Order Confirmed!",
-                        "Your payment went through and your fruit is on the move! 🛒\n\nDon't forget to rate your experience—your feedback helps us keep PickFresh as fresh as your bananas (and soon, your bacon). 🥓🥬🐔",
-                        [
-                            { text: "Rate Now", onPress: () => navigation.navigate('RateExperience', { sellerId, productId }) },
-                            { text: "View Orders", onPress: () => navigation.navigate('ProfileStack', { screen: 'Orders' }) },
-                            { text: "Later", onPress: () => navigation.navigate('ProfileStack', { screen: 'Orders' }) },
-                        ]
-                    );
+                    setIsSuccessModalVisible(true);
                 } else {
                     Alert.alert(
                         'Payment Successful, Order Issue',
@@ -245,7 +238,7 @@ const PayScreen = ({ route, navigation }: PayScreenProps) => {
 
                 <Text style={styles.quantity}>{quantity}</Text>
 
-                <TouchableOpacity onPress={onIncrease} style={[styles.button, quantity >= stocks && styles.disabledButton]} disabled={quantity >= stocks}>
+                <TouchableOpacity onPress={onIncrease} style={[styles.button, stocks <= itemCount && styles.disabledButton]} disabled={stocks <= itemCount}>
                     <Text style={styles.buttonText}>+</Text>
                 </TouchableOpacity>
             </View>
@@ -253,39 +246,67 @@ const PayScreen = ({ route, navigation }: PayScreenProps) => {
     };
 
     return (
-        <ScrollView style={{ flex: 1, backgroundColor: 'white', paddingVertical: 20, paddingHorizontal: 15, }}>
-            <View style={{ alignItems: 'center', }}>
-                <Image source={image ? fruitImage : defaultImage} resizeMode="cover" style={{ width: 180, height: 180, borderRadius: 10 }} />
-                <Spacer />
-                <View style={{ alignItems: 'center' }}>
-                    <Text style={{ fontSize: 20, fontWeight: 'bold' }}>{name}</Text>
-                    <View style={{ flexDirection: 'row', alignItems: 'flex-end' }}>
-                        <Text style={{ fontWeight: 'bold', fontSize: 16, color: config.colors.background }}>{`$${((price as number) / 100).toFixed(2)}`}</Text>
-                        <Spacer horizontal size={5} />
-                        <Text style={{ fontSize: 12, bottom: 2, color: config.colors.darkGray }}>{`/ ${quantity} ${unit} - ${size}`}</Text>
+        <View style={{ flex: 1 }}>
+            <ScrollView style={{ flex: 1, backgroundColor: 'white', paddingVertical: 20, paddingHorizontal: 15, }}>
+                <View style={{ alignItems: 'center', }}>
+                    <Image source={image ? fruitImage : defaultImage} resizeMode="cover" style={{ width: 180, height: 180, borderRadius: 10 }} />
+                    <Spacer />
+                    <View style={{ alignItems: 'center' }}>
+                        <Text style={{ fontSize: 20, fontWeight: 'bold' }}>{name}</Text>
+                        <View style={{ flexDirection: 'row', alignItems: 'flex-end' }}>
+                            <Text style={{ fontWeight: 'bold', fontSize: 16, color: config.colors.background }}>{`$${((price as number) / 100).toFixed(2)}`}</Text>
+                            <Spacer horizontal size={5} />
+                            <Text style={{ fontSize: 12, bottom: 2, color: config.colors.darkGray }}>{`/ ${quantity} ${unit} - ${size}`}</Text>
+                        </View>
+                        <Text style={{ fontSize: 12 }}>Seller Name</Text>
+                        <Text style={{ fontSize: 12 }}>Pickup Location</Text>
+                        <Spacer size={5} />
+                        <View style={{ flexDirection: 'row', alignItems: 'center' }}>
+                            <Text style={{ fontSize: 12, fontWeight: 'bold' }}>{pickupdate} </Text>
+                            <Text style={{ fontSize: 12 }}>{`${moment(pickupSchedule.startTime, 'HH:mm:ss').format('h:mm A')} - ${moment(pickupSchedule.endTime, 'HH:mm:ss').format('h:mm A')}`}</Text>
+                        </View>
+                        <Spacer size={5} />
+                        <Text style={{ fontSize: 12 }}>{`Stocks left: ${stocks}`}</Text>
                     </View>
-                    <Text style={{ fontSize: 12 }}>Seller Name</Text>
-                    <Text style={{ fontSize: 12 }}>Pickup Location</Text>
-                    <Spacer size={5} />
-                    <View style={{ flexDirection: 'row', alignItems: 'center' }}>
-                        <Text style={{ fontSize: 12, fontWeight: 'bold' }}>{pickupdate} </Text>
-                        <Text style={{ fontSize: 12 }}>{`${moment(pickupSchedule.startTime, 'HH:mm:ss').format('h:mm A')} - ${moment(pickupSchedule.endTime, 'HH:mm:ss').format('h:mm A')}`}</Text>
-                    </View>
-                    <Spacer size={5} />
-                    <Text style={{ fontSize: 12 }}>{`Stocks left: ${stocks}`}</Text>
+                    <Spacer size={25} />
+                    <ItemCounter
+                        quantity={itemCount}
+                        onIncrease={() => setItemCount(itemCount + 1)}
+                        onDecrease={() => setItemCount(itemCount - 1)}
+                    />
+                    <Spacer size={25} />
+                    <Text style={{ fontSize: 16 }}>{`Amount to pay: $${(((price as number) / 100) * itemCount).toFixed(2)}`}</Text>
+                    <Spacer size={50} />
                 </View>
-                <Spacer size={25} />
-                <ItemCounter
-                    quantity={itemCount}
-                    onIncrease={() => setItemCount(itemCount + 1)}
-                    onDecrease={() => setItemCount(itemCount - 1)}
-                />
-                <Spacer size={25} />
-                <Text style={{ fontSize: 16 }}>{`Amount to pay: $${(((price as number) / 100) * itemCount).toFixed(2)}`}</Text>
-                <Spacer size={50} />
-            </View>
-            <Button disabled={isPaymentSheetLoading} loading={isPaymentSheetLoading} title="Pay" mode='green' onPress={() => void handlePay()} />
-        </ScrollView>
+                <Button disabled={isPaymentSheetLoading} loading={isPaymentSheetLoading} title="Pay" mode='green' onPress={() => void handlePay()} />
+            </ScrollView>
+
+            <Modal
+                visible={isSuccessModalVisible}
+                transparent
+                animationType="fade"
+                onRequestClose={() => setIsSuccessModalVisible(false)}
+            >
+                <View style={styles.modalBackdrop}>
+                    <View style={styles.modalCard}>
+                        <Text style={styles.modalTitle}>Congratulations</Text>
+                        <Spacer size={10} />
+                        <Text style={styles.modalMessage}>
+                            You have confirmed the pickup. Your order has been scheduled successfully.
+                        </Text>
+                        <Spacer size={20} />
+                        <Button
+                            title="OK"
+                            mode='green'
+                            onPress={() => {
+                                setIsSuccessModalVisible(false);
+                                navigation.navigate('ProfileStack', { screen: 'Orders' });
+                            }}
+                        />
+                    </View>
+                </View>
+            </Modal>
+        </View>
     );
 }
 
@@ -317,6 +338,31 @@ const styles = StyleSheet.create({
         fontSize: 16,
         fontWeight: '500',
         color: '#333',
+    },
+    modalBackdrop: {
+        flex: 1,
+        backgroundColor: 'rgba(0,0,0,0.4)',
+        justifyContent: 'center',
+        alignItems: 'center',
+        padding: 24,
+    },
+    modalCard: {
+        width: '100%',
+        borderRadius: 12,
+        backgroundColor: 'white',
+        padding: 20,
+        alignItems: 'center',
+    },
+    modalTitle: {
+        fontSize: 20,
+        fontWeight: 'bold',
+        color: config.colors.background,
+        textAlign: 'center',
+    },
+    modalMessage: {
+        fontSize: 14,
+        color: '#333',
+        textAlign: 'center',
     },
 });
 

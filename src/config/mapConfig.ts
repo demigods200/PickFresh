@@ -55,7 +55,7 @@ export const MAP_CONFIG = {
       LARGE: 60,
       DEFAULT: 45
     },
-    PRODUCT_MARKER_SIZE: 60,
+    PRODUCT_MARKER_SIZE: 100,
     ANIMATION_DURATION: 300
   }
 };

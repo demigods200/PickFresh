@@ -1,11 +1,14 @@
 import { useFocusEffect } from "@react-navigation/native";
 import React, { useEffect, useState } from "react";
 import { FlatList, Image, RefreshControl, StyleSheet, Text, TouchableOpacity, View } from "react-native";
+import MIcons from 'react-native-vector-icons/MaterialCommunityIcons';
 import { Spacer } from "../components/atoms";
 import userService from "../services/userService";
 import useOrderStore from "../store/orderStore";
 import { config } from "../themes/_config";
 import { ProfileScreenProps } from "../types/navigation";
+
+
 
 const Orders = ({ navigation }: ProfileScreenProps) => {
 
@@ -40,7 +43,7 @@ const Orders = ({ navigation }: ProfileScreenProps) => {
         };
 
         fetchSellerNames();
-    }, [orders, sellerNames]);
+    }, [orders]);
 
     // Refresh orders when screen comes into focus (e.g., after creating a new order)
     useFocusEffect(
@@ -81,6 +84,7 @@ const Orders = ({ navigation }: ProfileScreenProps) => {
         const orderQuantity = item.quantity || item.items?.[0]?.quantity || 1;
         const orderStatus = item.status || 'pending';
         const orderImage = item.image || item.items?.[0]?.image || null;
+
         
         // Format image source for React Native - simplified like OrderDetails.tsx
         let imageSource = defaultImage;
@@ -92,8 +96,12 @@ const Orders = ({ navigation }: ProfileScreenProps) => {
                 // Windows path - convert to web URL
                 const fileName = orderImage.split('\\').pop();
                 imageSource = { uri: `https://pickfresh.ngrok.app/uploads/${fileName}` };
+            } else if (orderImage.includes('/')) {
+                // Unix path - extract filename from path
+                const fileName = orderImage.split('/').pop();
+                imageSource = { uri: `https://pickfresh.ngrok.app/uploads/${fileName}` };
             } else {
-                // If it's not a URL and not a Windows path, try to treat it as a filename
+                // If it's just a filename, use it directly
                 imageSource = { uri: `https://pickfresh.ngrok.app/uploads/${orderImage}` };
             }
         }
@@ -130,7 +138,7 @@ const Orders = ({ navigation }: ProfileScreenProps) => {
         
         return (
             <TouchableOpacity style={styles.itemContainer} onPress={() => navigation.navigate('OrderDetails', { id: item.id, status: orderStatus })}>
-                <View style={{ flex: .5 }}>
+                <View style={{ flex: 1 }}>
                     <Image 
                         source={imageSource} 
                         resizeMode="cover" 
@@ -141,10 +149,24 @@ const Orders = ({ navigation }: ProfileScreenProps) => {
                 </View>
                 <View style={{ flex: 2 }}>
                     <View style={styles.detailsContainer}>
-                        <Text style={styles.title} numberOfLines={1}>{orderName}</Text>
-                        <Text style={styles.title} numberOfLines={1}>Buyer: {orderBuyer}</Text>
-                        <Text style={styles.title} numberOfLines={1}>Seller: {orderSellerName}</Text>
-                        <Text style={styles.title} numberOfLines={1}>{orderAddress}</Text>
+                        <View>
+                            <Text style={styles.title} numberOfLines={1}>{orderName}</Text>
+                        </View>
+                        {/* <Text style={styles.title} numberOfLines={1}>Buyer: {orderBuyer}</Text> */}
+                        {/* <Text style={styles.title} numberOfLines={1}>
+                            <View style={styles.rowContainer}>
+                                <MIcons name="account" size={15}></MIcons>
+                                <Text>Seller: {orderSellerName}</Text>
+                            </View>
+                        </Text> */}
+                        <Text style={styles.title} numberOfLines={1}>
+                            <View style={styles.rowContainer}>
+                                <MIcons name="map-marker" size={15}></MIcons>
+                                <Text numberOfLines={1} style={styles.detailsText}>
+                                    {orderAddress}
+                                </Text>                                
+                            </View>
+                        </Text>
                         <Text style={styles.priceText}>
                             {item.items && item.items.length > 0 
                                 ? `$${(totalPrice / 100).toFixed(2)}` // Backend prices are in cents
@@ -204,9 +226,21 @@ const Orders = ({ navigation }: ProfileScreenProps) => {
 }
 
 const styles = StyleSheet.create({
+    // itemContainer: {
+    //     minHeight: 55, borderRadius: 10,
+    //     flex: 1,
+    //     shadowColor: '#000',
+    //     shadowOffset: { width: 0, height: 5 },
+    //     shadowOpacity: 0.1,
+    //     shadowRadius: 10,
+    //     elevation: 5,
+    //     backgroundColor: 'white',
+    //     marginVertical: 6,
+    //     flexDirection: 'row',
+    //     marginHorizontal: 2
+    // },
     itemContainer: {
-        minHeight: 55, borderRadius: 10,
-        flex: 1,
+        height: 120, borderRadius: 10,
         shadowColor: '#000',
         shadowOffset: { width: 0, height: 5 },
         shadowOpacity: 0.1,
@@ -214,8 +248,7 @@ const styles = StyleSheet.create({
         elevation: 5,
         backgroundColor: 'white',
         marginVertical: 6,
-        flexDirection: 'row',
-        marginHorizontal: 2
+        flexDirection: 'row'
     },
     imageStyle: {
         width: '100%',
@@ -226,23 +259,23 @@ const styles = StyleSheet.create({
         paddingLeft: 5, paddingVertical: 5, paddingRight: 10
     },
     title: {
-        fontWeight: 'bold', fontSize: 12
+        fontWeight: 'bold', fontSize: 14
     },
     rowContainer: {
         flexDirection: 'row', alignItems: 'center'
     },
     detailsText: {
-        fontSize: 10
+        fontSize: 15, fontWeight: 'bold'
     },
     priceText: {
-        fontWeight: 'bold', fontSize: 10, color: config.colors.background
+        fontWeight: 'bold', fontSize: 16, color: config.colors.background
     },
     map: {
         height: '100%',
         width: '100%',
     },
     status: {
-        fontWeight: 'bold', fontSize: 12, paddingHorizontal: 5, borderRadius: 5
+        fontWeight: 'bold', fontSize: 12, paddingHorizontal: 5, borderRadius: 5, marginTop: 5
     },
     backendIndicator: {
         fontSize: 10, color: '#666', marginLeft: 8, fontStyle: 'italic'
