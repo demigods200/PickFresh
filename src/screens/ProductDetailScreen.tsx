@@ -1,10 +1,9 @@
 import { StackScreenProps } from "@react-navigation/stack";
 import moment from "moment";
 import React, { useEffect, useState } from "react";
-import { Image, ScrollView, Text, TouchableOpacity, View } from "react-native";
+import { Dimensions, Image, ScrollView, Text, TouchableOpacity, View } from "react-native";
 import MIcons from "react-native-vector-icons/MaterialCommunityIcons";
 import { Button, Spacer } from "../components/atoms";
-import functions from "../functions";
 import userService from "../services/userService";
 import useProductStore from "../store/productStore";
 import useUserStore from "../store/userStore";
@@ -59,10 +58,47 @@ const ProductDetailScreen = ({
 	console.log("isSeller", isSeller);
 	const [sellerDisplayName, setSellerDisplayName] =
 		useState<string>("Loading...");
+	const [currentImageIndex, setCurrentImageIndex] = useState(0);
 	const { user } = useUserStore();
 	const { setFormData, setMode, setCurrentProductId } = useProductStore();
+	
+	// Get screen dimensions for carousel
+	const screenWidth = Dimensions.get('window').width;
+	const imageWidth = 180; // Fixed width like original image
 
 	console.log("user", user);
+
+	// Process image URIs using Pattern 2 (manual conversion)
+	const processImageUris = (photos: any[]): string[] => {
+		if (!photos || !Array.isArray(photos)) return [];
+		
+		return photos.map(photo => {
+			if (!photo || typeof photo !== 'string') return '';
+			
+			// Pattern 2: Manual conversion logic
+			if (photo.startsWith('http')) {
+				// Remote image - use uri format
+				return photo;
+			} else if (photo.includes('\\')) {
+				// Windows path - convert to web URL
+				const fileName = photo.split('\\').pop();
+				return `https://pickfresh.ngrok.app/uploads/${fileName}`;
+			} else if (photo.includes('/')) {
+				// Unix path - extract filename from path
+				const fileName = photo.split('/').pop();
+				return `https://pickfresh.ngrok.app/uploads/${fileName}`;
+			} else {
+				// If it's just a filename, use it directly
+				return `https://pickfresh.ngrok.app/uploads/${photo}`;
+			}
+		}).filter(uri => uri !== '');
+	};
+
+	// Get processed image URIs
+	const imageUris = processImageUris(item.photos || []);
+	const defaultImage = require("../images/default.png");
+
+	// No need for scroll handler since we're using touch dots for navigation
 
 	// Fetch seller display name when component mounts
 	useEffect(() => {
@@ -107,11 +143,83 @@ const ProductDetailScreen = ({
 		});
 	};
 
-	const fruitImage = { uri: functions.convertToUrl(item.photos[0]) };
-	const defaultImage = require("../images/default.png");
 	const pickupSchedule = item.pickupSchedule?.date
 		? moment(item.pickupSchedule.date).format("MMM DD, YYYY")
 		: "";
+
+	// Render image carousel
+	const renderImageCarousel = () => {
+		if (imageUris.length === 0) {
+			// No images - show default placeholder
+			return (
+				<View style={{ alignItems: "center" }}>
+					<Image
+						source={defaultImage}
+						resizeMode="cover"
+						style={{ width: 180, height: 180, borderRadius: 10 }}
+					/>
+				</View>
+			);
+		}
+
+		if (imageUris.length === 1) {
+			// Single image - show without carousel
+			return (
+				<View style={{ alignItems: "center" }}>
+					<Image
+						source={{ uri: imageUris[0] }}
+						resizeMode="cover"
+						style={{ width: 180, height: 180, borderRadius: 10 }}
+					/>
+				</View>
+			);
+		}
+
+		// Multiple images - show compact carousel
+		return (
+			<View style={{ alignItems: "center" }}>
+				{/* Current image display */}
+				<Image
+					source={{ uri: imageUris[currentImageIndex] }}
+					resizeMode="cover"
+					style={{ width: 180, height: 180, borderRadius: 10 }}
+				/>
+				
+				{/* Compact navigation dots */}
+				<View style={{ 
+					flexDirection: 'row', 
+					justifyContent: 'center', 
+					alignItems: 'center',
+					marginTop: 8
+				}}>
+					{imageUris.map((_, index) => (
+						<TouchableOpacity
+							key={index}
+							onPress={() => setCurrentImageIndex(index)}
+							style={{
+								width: 6,
+								height: 6,
+								borderRadius: 3,
+								backgroundColor: index === currentImageIndex 
+									? config.colors.background 
+									: '#ccc',
+								marginHorizontal: 3
+							}}
+						/>
+					))}
+				</View>
+				
+				{/* Small image counter */}
+				<Text style={{ 
+					fontSize: 10, 
+					color: '#999', 
+					marginTop: 4 
+				}}>
+					{currentImageIndex + 1}/{imageUris.length}
+				</Text>
+			</View>
+		);
+	};
 
 	const renderPickupSchedule = () => {
 		if (!item.pickupSchedule) return null;
@@ -152,11 +260,7 @@ const ProductDetailScreen = ({
 			}}
 		>
 			<View style={{ alignItems: "center" }}>
-				<Image
-					source={fruitImage ? fruitImage : defaultImage}
-					resizeMode="cover"
-					style={{ width: 180, height: 180, borderRadius: 10 }}
-				/>
+				{renderImageCarousel()}
 				<Spacer />
 				<View style={{ alignItems: "center" }}>
 					<Text
