@@ -57,6 +57,10 @@ mutation ValidateToken($input: ValidateTokenInput!) {
   validateToken(input: $input) {
     id
     email
+    firstName
+    lastName
+    phoneNumber
+    userType
   }
 }
 `;

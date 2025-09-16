@@ -2,8 +2,12 @@ import { useState } from "react";
 import { Alert, StyleSheet, Text, TextInput, TouchableOpacity, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import MIcons from 'react-native-vector-icons/MaterialCommunityIcons';
+import { Spacer } from "../components/atoms";
+import productService from "../services/productService";
+import useOrderStore from "../store/orderStore";
 import { config } from "../themes/_config";
 import { ProfileScreenProps } from "../types/navigation";
+
 
 const feedbackSteps = [
     { key: 'pickupExperience', title: 'Pickup Experience' },
@@ -15,26 +19,113 @@ const feedbackSteps = [
 
 const options = ['Yes', 'Somewhat', 'No'];
 
-const OrderFeedback = ({ navigation }: ProfileScreenProps) => {
+const OrderFeedback = ({ route, navigation }: ProfileScreenProps) => {
+    // Get productId from route params or order store
+    const { productId, orderId } = (route.params as any) || {};
+    const { getOrderById } = useOrderStore();
+    
+    // Get order data to extract productId if not provided
+    const orderData = orderId ? getOrderById(orderId) : null;
+    const finalProductId = productId || orderData?.originalOrder?.items?.[0]?.product?.id;
 
     const [step, setStep] = useState(0);
-    const [ratings, setRatings] = useState({});
-    const [checkboxAnswers, setCheckboxAnswers] = useState({
+    const [pickupExperience, setPickupExperience] = useState(0);
+    const [fruitFreshness, setFruitFreshness] = useState(0);
+    const [flavor, setFlavor] = useState(0);
+    const [ripenessSatisfaction, setRipenessSatisfaction] = useState(0);
+    const [checkboxAnswers, setCheckboxAnswers] = useState<{
+        metExpectations: string | null;
+        buyAgain: string | null;
+    }>({
         metExpectations: null,
         buyAgain: null
     });
-
-
     const [additionalComment, setAdditionalComment] = useState('');
+    const [isSubmitting, setIsSubmitting] = useState(false);
+
+    const handleSubmit = async () => {
+        if (!finalProductId) {
+            Alert.alert('Error', 'Product information not found. Please try again.');
+            return;
+        }
+
+        setIsSubmitting(true);
+        try {
+            console.log('Submit feedback:', { 
+                productId: finalProductId,
+                pickupExperience, 
+                fruitFreshness, 
+                flavor, 
+                ripenessSatisfaction,
+                checkboxAnswers, 
+                additionalComment 
+            });
+            
+            const res = await productService.createFeedback({
+                productId: finalProductId,
+                pickupExperience: pickupExperience,
+                freshness: fruitFreshness,
+                flavor: flavor,
+                // ripenessSatisfaction: ripenessSatisfaction, // Remove if not supported by backend
+                comment: additionalComment
+            });
+            
+            if (res) {
+                Alert.alert(
+                    "Feedback Submitted", 
+                    "Thank you for your feedback! It helps us improve our service.", 
+                    [{ text: "OK", onPress: () => navigation.goBack() }]
+                );
+            } else {
+                Alert.alert('Error', 'Failed to submit feedback. Please try again.');
+            }
+        } catch (error) {
+            console.error('Error submitting feedback:', error);
+            Alert.alert('Error', 'Failed to submit feedback. Please try again.');
+        } finally {
+            setIsSubmitting(false);
+        }
+    }
+
 
     const currentStep = feedbackSteps[step];
 
-    const setRating = (value) => {
-        setRatings(prev => ({ ...prev, [currentStep.key]: value }));
+    const setRating = (value: number) => {
+        switch (currentStep.key) {
+            case 'pickupExperience':
+                setPickupExperience(value);
+                break;
+            case 'productFreshness':
+                setFruitFreshness(value);
+                break;
+            case 'fruitFlavour':
+                setFlavor(value);
+                break;
+            case 'ripenessSatisfaction':
+                setRipenessSatisfaction(value);
+                break;
+            default:
+                break;
+        }
+    };
+
+    const getCurrentRating = () => {
+        switch (currentStep.key) {
+            case 'pickupExperience':
+                return pickupExperience;
+            case 'productFreshness':
+                return fruitFreshness;
+            case 'fruitFlavour':
+                return flavor;
+            case 'ripenessSatisfaction':
+                return ripenessSatisfaction;
+            default:
+                return 0;
+        }
     };
 
     const renderStars = () => {
-        const currentRating = ratings[currentStep.key] || 0;
+        const currentRating = getCurrentRating();
         const stars = [];
         for (let i = 1; i <= 5; i++) {
             stars.push(
@@ -49,6 +140,15 @@ const OrderFeedback = ({ navigation }: ProfileScreenProps) => {
         }
         return <View style={styles.starRow}>{stars}</View>;
     };
+
+    const renderProgressIndicator = () => (
+        <View style={styles.progressContainer}>
+            <Text style={styles.progressText}>Step {step + 1} of {feedbackSteps.length}</Text>
+            <View style={styles.progressBar}>
+                <View style={[styles.progressFill, { width: `${((step + 1) / feedbackSteps.length) * 100}%` }]} />
+            </View>
+        </View>
+    );
 
     const renderFinalStep = () => (
         <View style={{ width: '100%', alignItems: 'center' }}>
@@ -103,26 +203,55 @@ const OrderFeedback = ({ navigation }: ProfileScreenProps) => {
         if (step < feedbackSteps.length - 1) {
             setStep(step + 1);
         } else {
-            Alert.alert("Feedback Submitted", "Thank you for your feedback!", [{ text: "OK", onPress: () => navigation.goBack() }]);
-            console.log("Submit feedback:", { ratings, checkboxAnswers, additionalComment });
-            // handle actual submission here
+            handleSubmit();
         }
+    };
+
+    const canProceed = () => {
+        if (currentStep.key === 'finalQuestions') {
+            return true; // Final step doesn't require rating
+        }
+        return getCurrentRating() > 0;
     };
 
     return (
         <SafeAreaView style={{ flex: 1, alignItems: 'center', padding: 20 }}>
+            {renderProgressIndicator()}
+            <Spacer size={20} />
+            
             <Text style={styles.title}>{currentStep.title}</Text>
-
-            {currentStep.key !== 'finalQuestions' ? renderStars() : renderFinalStep()}
+            <Spacer size={10} />
+            
+            {currentStep.key !== 'finalQuestions' ? (
+                <>
+                    <Text style={styles.subtitle}>Rate your experience (1-5 stars)</Text>
+                    <Spacer size={20} />
+                    {renderStars()}
+                </>
+            ) : (
+                renderFinalStep()
+            )}
 
             <View style={styles.buttonRow}>
-                <TouchableOpacity style={styles.skipButton} onPress={goToNext}>
+                <TouchableOpacity 
+                    style={styles.skipButton} 
+                    onPress={goToNext}
+                    disabled={isSubmitting}
+                >
                     <Text style={styles.skipText}>Skip</Text>
                 </TouchableOpacity>
 
-                <TouchableOpacity style={styles.button} onPress={goToNext}>
+                <TouchableOpacity 
+                    style={[
+                        styles.button, 
+                        (!canProceed() || isSubmitting) && styles.buttonDisabled
+                    ]} 
+                    onPress={goToNext}
+                    disabled={!canProceed() || isSubmitting}
+                >
                     <Text style={styles.buttonText}>
-                        {step === feedbackSteps.length - 1 ? 'Submit' : 'Continue'}
+                        {isSubmitting ? 'Submitting...' : 
+                         step === feedbackSteps.length - 1 ? 'Submit' : 'Continue'}
                     </Text>
                 </TouchableOpacity>
             </View>
@@ -132,9 +261,38 @@ const OrderFeedback = ({ navigation }: ProfileScreenProps) => {
 
 const styles = StyleSheet.create({
     title: {
-        fontSize: 20,
-        marginBottom: 16,
+        fontSize: 24,
+        marginBottom: 8,
         fontWeight: 'bold',
+        textAlign: 'center',
+        color: config.colors.background,
+    },
+    subtitle: {
+        fontSize: 16,
+        color: '#666',
+        textAlign: 'center',
+        marginBottom: 10,
+    },
+    progressContainer: {
+        width: '100%',
+        marginBottom: 20,
+    },
+    progressText: {
+        fontSize: 14,
+        color: '#666',
+        textAlign: 'center',
+        marginBottom: 8,
+    },
+    progressBar: {
+        height: 4,
+        backgroundColor: '#e0e0e0',
+        borderRadius: 2,
+        overflow: 'hidden',
+    },
+    progressFill: {
+        height: '100%',
+        backgroundColor: config.colors.background,
+        borderRadius: 2,
     },
     starRow: {
         flexDirection: 'row',
@@ -161,11 +319,16 @@ const styles = StyleSheet.create({
         paddingVertical: 12,
         paddingHorizontal: 20,
         borderRadius: 8,
+        minWidth: 100,
+    },
+    buttonDisabled: {
+        backgroundColor: '#ccc',
     },
     buttonText: {
         color: '#fff',
         fontWeight: '600',
         fontSize: 16,
+        textAlign: 'center',
     },
     skipButton: {
         paddingVertical: 12,

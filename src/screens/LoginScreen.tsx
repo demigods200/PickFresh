@@ -166,10 +166,10 @@ const LoginScreen = ({ navigation }: ApplicationScreenProps) => {
 							setUser({
 								id: validationRes.data.validateToken.id,
 								email: validationRes.data.validateToken.email,
-								firstName: loginResponse.data.signInByEmailAndPassword.user.firstName,
-								lastName: loginResponse.data.signInByEmailAndPassword.user.lastName,
-								phoneNumber: loginResponse.data.signInByEmailAndPassword.user.phoneNumber,
-								userType: loginResponse.data.signInByEmailAndPassword.user.userType
+								firstName: validationRes.data.validateToken.firstName,
+								lastName: validationRes.data.validateToken.lastName,
+								phoneNumber: validationRes.data.validateToken.phoneNumber,
+								userType: validationRes.data.validateToken.userType
 							});
 							setAuthenticated(true);
 							
