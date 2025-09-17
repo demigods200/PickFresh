@@ -16,6 +16,7 @@ import {
 type ProductItemType = {
 	__typename?: string;
 	address: {
+		__typename: string;
 		street: string;
 		city: string;
 		state: string;
@@ -214,6 +215,7 @@ const StoreProducts = ({ navigation }: ProfileScreenProps) => {
 				type={item.type}
 				image={item.photos}
 				location={item.address}
+				// location={item.address || { __typename: 'Address', street: '', city: '', state: '', country: '', zipcode: '' }}
 				price={item.price}
 				quantity={item.quantity}
 				title={item.name}

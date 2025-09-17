@@ -6,7 +6,10 @@ import useUserStore from "../store/userStore";
 import { checkEssentialUserInfo, getMissingEssentialFields } from "../utils/validation/profileValidation";
 
 type ProductType = {
+    id: string;
     name: string;
+    type: string;
+    variety: string;
     seller: string;
     price: number;
     quantity: number;
@@ -21,6 +24,7 @@ type ProductType = {
         street: string;
     };
     rating: number;
+    numberOfRates: number;
     size: string;
 }
 
@@ -93,7 +97,24 @@ const SellerProducts = ({navigation}: {navigation: any}) => {
 
     const renderItem = ({ item }: { item: ProductType }) => {
         return (
-            <ProductItem fromSeller image={item.image} location={item.location} onPress={() => navigation.navigate('ProductDetails', { item: item })} price={item.price} quantity={item.quantity}  rating={item.rating} size={item.size} title={item.name} unit={item.unit} seller={item.seller} />
+            <ProductItem 
+                fromSeller 
+                image={item.image} 
+                location={item.location} 
+                onPress={() => navigation.navigate('ProductDetails', { item: item })} 
+                // onPress={() => navigation.navigate('AddProduct', { mode: 'edit', productId: item.id })} 
+                price={item.price} 
+                quantity={item.quantity}  
+                rating={item.rating} 
+                size={item.size} 
+                title={item.name} 
+                unit={item.unit} 
+                seller={item.seller}
+                type={item.type}
+                numberOfRates={item.numberOfRates}
+                variety={item.variety}
+                productId={item.id}
+            />
         )
     }
 

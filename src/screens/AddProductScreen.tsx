@@ -599,6 +599,11 @@ const AddProductScreen = ({ navigation, route }: ProfileScreenProps) => {
 
 
     const pickImage = async () => {
+        // Check if already at maximum photos
+        if (photos.length >= 5) {
+            showCustomAlert('Maximum Photos Reached', 'You can upload a maximum of 5 photos per product.', 'warning');
+            return;
+        }
 
         const hasPermission = await requestStoragePermission();
 
@@ -612,7 +617,7 @@ const AddProductScreen = ({ navigation, route }: ProfileScreenProps) => {
             const result = await launchImageLibrary({
                 mediaType: 'photo',
                 quality: 0.8,
-                selectionLimit: 3
+                selectionLimit: 5
             })
 
     
@@ -629,14 +634,26 @@ const AddProductScreen = ({ navigation, route }: ProfileScreenProps) => {
             }
 
             if (result.assets && result.assets.length > 0) {
-    
                 const formattedPhotos = result.assets.map(asset => ({
                     uri: asset.uri,
                     type: asset.type ?? 'image/jpeg',
                     name: asset.fileName || 'upload.jpg',
                 }))
 
-                setPhotos(formattedPhotos);
+                // Check if adding these photos would exceed the limit
+                const totalPhotos = photos.length + formattedPhotos.length;
+                if (totalPhotos > 5) {
+                    const remainingSlots = 5 - photos.length;
+                    showCustomAlert(
+                        'Too Many Photos', 
+                        `You can only add ${remainingSlots} more photo${remainingSlots === 1 ? '' : 's'}. Please select fewer photos.`, 
+                        'warning'
+                    );
+                    return;
+                }
+
+                // Append new photos to existing ones
+                setPhotos(prev => [...prev, ...formattedPhotos]);
             } else {
                 console.warn('No image assets found');
             }
@@ -787,8 +804,16 @@ const AddProductScreen = ({ navigation, route }: ProfileScreenProps) => {
                 <Text style={styles.label}>Description</Text>
                 <TextInput style={styles.detailsInput} value={description} onChangeText={setDescription} multiline />
 
-                <Text style={styles.label}>Photo Upload</Text>
-                <Button title={photos.length > 0 ? 'Add Image' : 'Select Image'} onPress={pickImage} mode='dark' />
+                <Text style={styles.label}>Photo Upload {photos.length > 0 && `(${photos.length}/5)`}</Text>
+                <Button 
+                    title={
+                        photos.length === 0 ? 'Select Image' : 
+                        photos.length < 5 ? 'Add More Images' : 
+                        'Maximum 5 photos reached'
+                    } 
+                    onPress={pickImage} 
+                    mode='dark' 
+                />
 
                 {photos.length > 0 && (
                     <View style={{ flexDirection: 'row', flexWrap: 'wrap', marginTop: 10 }}>
