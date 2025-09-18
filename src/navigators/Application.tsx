@@ -7,10 +7,14 @@ import { AccountDetails, AddProductScreen, Browse, Conversation, CreateAccountSc
 import { config } from "../themes/_config";
 import { ApplicationStackParamList, BrowseStackParamList, DiscoverStackParamList, FavouritesStackParamsList, MainTabParamList, ProfileStackParamList } from "../types/navigation";
 
+import { useMutation } from "@apollo/client";
 import { useEffect, useState } from "react";
 import { PermissionsAndroid, Platform } from 'react-native';
+import userMutations from "../api/gaphql/mutations/user";
 import SellerOrderDetails from "../screens/SellerOrderDetails";
+import { storage } from "../storage";
 import useFavoriteStore from "../store/favoriteStore";
+import useUserStore from "../store/userStore";
 
 const requestLocationPermission = async () => {
     if (Platform.OS === 'android') {
@@ -108,13 +112,54 @@ const ApplicationNavigator = () => {
 
     const [isLoading, setIsLoading] = useState(true);
     const [hasToken, setHasToken] = useState(false);
+    const [userDataLoaded, setUserDataLoaded] = useState(false);
+    const { setUser, setAuthenticated } = useUserStore();
+    const [validateToken] = useMutation(userMutations.VALIDATE_TOKEN);
 
     useEffect(() => {
-        // Use getUserId from userStorage instead of complex utils
-        const { getUserId } = require('../utils/userStorage');
-        const userId = getUserId();
-                setHasToken(!!userId);
-                setIsLoading(false);
+        const initializeApp = async () => {
+            // Use getUserId from userStorage instead of complex utils
+            const { getUserId } = require('../utils/userStorage');
+            const userId = getUserId();
+            
+            if (userId) {
+                setHasToken(true);
+                
+                // Fetch user data on app restart
+                try {
+                    const token = storage.getString('authToken');
+
+                    console.log("Fetching user data on app restart Token: ", token);
+                    if (token) {
+                        const validationRes = await validateToken({
+                            variables: { input: { token } }
+                        });
+                        
+                        if (validationRes.data?.validateToken?.id) {
+                            setUser({
+                                id: validationRes.data.validateToken.id,
+                                email: validationRes.data.validateToken.email,
+                                firstName: validationRes.data.validateToken.firstName,
+                                lastName: validationRes.data.validateToken.lastName,
+                                phoneNumber: validationRes.data.validateToken.phoneNumber,
+                                userType: validationRes.data.validateToken.userType
+                            });
+                            setAuthenticated(true);
+                            setUserDataLoaded(true);
+                        }
+                        console.log("Validation response: ", validationRes.data.validateToken);
+                    }
+                } catch (error) {
+                    console.error('App restart user data fetch error:', error);
+                }
+            } else {
+                setHasToken(false);
+            }
+            
+            setIsLoading(false);
+        };
+        
+        initializeApp();
     }, [])
 
     if (isLoading) {
@@ -124,7 +169,7 @@ const ApplicationNavigator = () => {
     return (
         <NavigationContainer>
             <Stack.Navigator
-                initialRouteName="Startup"
+                initialRouteName={userDataLoaded ? "Main" : "Startup"}
                 screenOptions={{
                     cardStyle: { backgroundColor: 'white' },
                     // Add smooth transitions

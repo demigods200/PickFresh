@@ -50,6 +50,8 @@ type ProductItemType = {
 
 const StoreProducts = ({ navigation }: ProfileScreenProps) => {
 	const { user } = useUserStore();
+	const [isNavigating, setIsNavigating] = useState(false);
+	const [appInitializationComplete, setAppInitializationComplete] = useState(false);
 
 	// Backend API integration with fallback to mock data
 	const {
@@ -87,6 +89,23 @@ const StoreProducts = ({ navigation }: ProfileScreenProps) => {
 			);
 		}
 	}, [productsData]);
+
+	// Check if app initialization is complete
+	useEffect(() => {
+		// App is ready when user data is loaded and not loading
+		const userReady = user && user.id;
+		const notLoading = !loading;
+		
+		const ready = userReady && notLoading;
+		
+		console.log("🔍 App initialization check:", {
+			userReady,
+			notLoading,
+			ready
+		});
+		
+		setAppInitializationComplete(ready);
+	}, [user, loading]);
 
 	// Filter products to show only current seller's products
 	useEffect(() => {
@@ -224,12 +243,40 @@ const StoreProducts = ({ navigation }: ProfileScreenProps) => {
 				seller={item.seller}
 				size={item.size}
 				unit={item.unit}
-				onPress={() =>
+				onPress={async () => {
+					// Guard: Prevent multiple navigation calls
+					if (isNavigating) {
+						console.log('🚫 Navigation already in progress, ignoring click');
+						return;
+					}
+					
+					// Guard: Check if app initialization is complete
+					if (!appInitializationComplete) {
+						console.log('⏳ App initialization not complete, waiting...');
+						
+						// Wait for app initialization to complete
+						await new Promise((resolve) => {
+							const checkInitialization = () => {
+								if (appInitializationComplete) {
+									resolve(true);
+								} else {
+									setTimeout(checkInitialization, 100);
+								}
+							};
+							checkInitialization();
+						});
+					}
+					
+					console.log('✅ App initialization complete, navigating...');
+					setIsNavigating(true);
+					
+					// Navigate immediately - no timeout needed
 					navigation.navigate("ProductDetails", {
 						item: item,
 						isSeller: true,
-					})
-				}
+					});
+					setIsNavigating(false);
+				}}
 			/>
 		);
 	};

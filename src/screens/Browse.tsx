@@ -1,6 +1,6 @@
 import { useQuery } from '@apollo/client';
 import Slider from '@react-native-community/slider';
-import { useFocusEffect } from '@react-navigation/native';
+import { useFocusEffect, useRoute } from '@react-navigation/native';
 import axios from "axios";
 import moment from 'moment';
 import { useCallback, useEffect, useRef, useState } from "react";
@@ -77,6 +77,9 @@ const categoryOptions = [
 ];
 
 const Browse = ({ navigation }: BrowseScreenProps) => {
+
+
+  const route = useRoute();
 
   const { data: productsData, loading, error, refetch, variables } = useQuery(products.GET_PRODUCTS, {
     errorPolicy: 'all'
@@ -245,6 +248,8 @@ const Browse = ({ navigation }: BrowseScreenProps) => {
       details: ProductItemType
     }[] = [];
 
+    // Group products by address to handle overlapping markers
+    const addressGroups = new Map<string, ProductItemType[]>();
 
     for (let index = 0; index < dataArray.length; index++) {
       const item = dataArray[index];
@@ -254,21 +259,54 @@ const Browse = ({ navigation }: BrowseScreenProps) => {
         item?.address?.state,
         item?.address?.zipcode,
         item?.address?.country
-      ].filter(Boolean); // removes undefined/null/empty strings
+      ].filter(Boolean);
 
       const address = addressParts.join(', ');
-      // const address = `${item?.address?.street}, ${item.address?.city}, ${item.address?.state}, ${item.address?.zipcode}, ${item.address?.country}`;
-      const coords = await getCoordinates(address);
+      
+      if (!addressGroups.has(address)) {
+        addressGroups.set(address, []);
+      }
+      addressGroups.get(address)!.push(item);
+    }
 
+    // Process each address group
+    for (const [address, items] of addressGroups) {
+      const coords = await getCoordinates(address);
+      
       if (coords) {
-        markersArray.push({
-          id: index,
-          image: functions.convertToUrl(item.photos[0]),
-          name: item.name,
-          seller: item.seller,
-          coordinates: coords,
-          details: item
-        });
+        if (items.length === 1) {
+          // Single item at this address
+          markersArray.push({
+            id: markersArray.length,
+            image: functions.convertToUrl(items[0].photos[0]),
+            name: items[0].name,
+            seller: items[0].seller,
+            coordinates: coords,
+            details: items[0]
+          });
+        } else {
+          // Multiple items at same address - spread them out in a circle
+          const radius = 0.001; // Small radius to spread markers
+          const angleStep = (2 * Math.PI) / items.length;
+          
+          items.forEach((item, itemIndex) => {
+            const angle = itemIndex * angleStep;
+            const offsetLat = radius * Math.cos(angle);
+            const offsetLng = radius * Math.sin(angle);
+            
+            markersArray.push({
+              id: markersArray.length,
+              image: functions.convertToUrl(item.photos[0]),
+              name: item.name,
+              seller: item.seller,
+              coordinates: {
+                latitude: coords.latitude + offsetLat,
+                longitude: coords.longitude + offsetLng
+              },
+              details: item
+            });
+          });
+        }
       }
     }
 
@@ -427,6 +465,8 @@ const Browse = ({ navigation }: BrowseScreenProps) => {
   const CustomMarker = ({ image }: { image?: ImageSourcePropType; }) => {
 
     const fruitImage = { uri: image as string }
+
+    console.log(fruitImage);
     const defaultImage = require('../images/default.png')
     return (
 
@@ -439,6 +479,7 @@ const Browse = ({ navigation }: BrowseScreenProps) => {
 
 
   const renderMap = () => {
+
     const filteredProducts = browseProducts.filter((product) =>
       product.name.toLowerCase().includes(query.toLowerCase())
     );
@@ -471,14 +512,14 @@ const Browse = ({ navigation }: BrowseScreenProps) => {
             longitude: region.longitude
           }}
           title="You are here"
-          pinColor="red" // optional: makes it visually distinct
-          style={{ width: 20, height: 20 }} // hide the default marker
+          description="Your current location"
+          pinColor="blue" // makes it visually distinct
         />
 
         {markers.map((item, index) => {
           return (
             <Marker
-              key={index}
+              key={`marker-${item.details.id}-${item.coordinates.latitude}-${item.coordinates.longitude}-${index}`}
               coordinate={{ latitude: item.coordinates.latitude, longitude: item.coordinates.longitude }}
               onPress={() => {
                 handleProductClick(item.details)
@@ -718,20 +759,18 @@ const styles = StyleSheet.create({
   },
   markerContainer: {
     alignItems: 'center',
-    backgroundColor: '#fff',
-    borderRadius: 8,
-    // padding: 4,
-    elevation: 4,
-    shadowColor: '#000',
-    shadowOffset: { width: 0, height: 1 },
-    shadowOpacity: 0.3,
-    shadowRadius: 2,
+    justifyContent: 'center',
+    backgroundColor: 'transparent',
+    width: 40,
+    height: 40,
   },
   markerImage: {
-    width: 100,
-    height: 100,
-    borderRadius: 8,
-    marginBottom: 4,
+    width: 60,
+    height: 60,
+    borderRadius: 5,
+    resizeMode: 'cover',
+    borderWidth: 2,
+    borderColor: '#fff',
   },
   filterButton: {
     backgroundColor: '#4CAF50',
