@@ -228,11 +228,11 @@ const AddProductScreen = ({ navigation, route }: ProfileScreenProps) => {
 
     const [typeOpen, setTypeOpen] = useState(false);
     const [type, setType] = useState(formData.type || null);
-    const [typeItems, setTypeItems] = useState([]);
+    const [typeItems, setTypeItems] = useState<{label: string; value: string}[]>([]);
 
     const [varietyOpen, setVarietyOpen] = useState(false);
     const [variety, setVariety] = useState(formData.variety || "");
-    const [varietyItems, setVarietyItems] = useState([]);
+    const [varietyItems, setVarietyItems] = useState<{label: string; value: string}[]>([]);
 
     const [price, setPrice] = useState<string>('');
 
@@ -286,7 +286,7 @@ const AddProductScreen = ({ navigation, route }: ProfileScreenProps) => {
     const [photos, setPhotos] = useState<{ uri: string | undefined; type: string; name: string }[]>(formData.photos || []);
     const [uploading, setUploading] = useState(false);
 
-    const placesRef = useRef<typeof GooglePlacesAutocomplete>(null);
+    const placesRef = useRef<any>(null);
 
     // Helper function to show custom alerts
     const showCustomAlert = (
@@ -409,7 +409,7 @@ const AddProductScreen = ({ navigation, route }: ProfileScreenProps) => {
 
     useEffect(() => {
         if (subCategory) {
-            setTypeItems(typeOptions[subCategory] || []);
+            setTypeItems((typeOptions as any)[subCategory] || []);
             setType('');
         }
     }, [subCategory]);
@@ -454,8 +454,8 @@ const AddProductScreen = ({ navigation, route }: ProfileScreenProps) => {
         const { user } = useUserStore.getState();
         console.log('🔍 AddProductScreen: User data for validation:', user);
         
-        if (!checkEssentialUserInfo(user)) {
-            const missingFields = getMissingEssentialFields(user);
+        if (!user || !checkEssentialUserInfo(user)) {
+            const missingFields = user ? getMissingEssentialFields(user) : ['User not found'];
             console.log('❌ AddProductScreen: Missing fields:', missingFields);
             Alert.alert(
                 'Profile Incomplete',
@@ -467,18 +467,14 @@ const AddProductScreen = ({ navigation, route }: ProfileScreenProps) => {
                         console.log('🚀 AddProductScreen: Navigation object:', navigation);
                         console.log('🚀 AddProductScreen: Available routes:', navigation.getState()?.routes);
                         try {
-                            // Navigate to root level first, then to Profile tab, then to AccountDetails
-                            navigation.getParent()?.navigate('ProfileStack', { screen: 'AccountDetails' });
+                            // Navigate to Profile tab first, then to AccountDetails
+                            navigation.navigate('Profile');
+                            setTimeout(() => {
+                                navigation.navigate('AccountDetails');
+                            }, 100);
                             console.log('✅ AddProductScreen: Navigation command sent successfully');
                         } catch (error) {
                             console.error('❌ AddProductScreen: Navigation error:', error);
-                            // Fallback: try direct navigation
-                            try {
-                                navigation.navigate('ProfileStack', { screen: 'AccountDetails' });
-                                console.log('✅ AddProductScreen: Fallback navigation succeeded');
-                            } catch (fallbackError) {
-                                console.error('❌ AddProductScreen: Fallback navigation also failed:', fallbackError);
-                            }
                         }
                     }}
                 ]
@@ -577,17 +573,42 @@ const AddProductScreen = ({ navigation, route }: ProfileScreenProps) => {
 
     const requestStoragePermission = async () => {
         if (Platform.OS === 'android') {
+            // Check Android version for appropriate permission
+            const androidVersion = Platform.Version;
+            
+            let permission;
+            if (androidVersion >= 33) {
+                // Android 13+ (API 33+) - use READ_MEDIA_IMAGES
+                permission = PermissionsAndroid.PERMISSIONS.READ_MEDIA_IMAGES;
+            } else {
+                // Android 12 and below - use READ_EXTERNAL_STORAGE
+                permission = PermissionsAndroid.PERMISSIONS.READ_EXTERNAL_STORAGE;
+            }
+            
+            console.log('🔍 Checking storage permission:', permission);
+            
+            // First check if permission is already granted
+            const hasPermission = await PermissionsAndroid.check(permission);
+            console.log('🔍 Permission already granted:', hasPermission);
+            
+            if (hasPermission) {
+                return true;
+            }
+            
+            console.log('🔍 Requesting storage permission:', permission);
+            
             const granted = await PermissionsAndroid.request(
-                PermissionsAndroid.PERMISSIONS.READ_MEDIA_IMAGES ||
-                PermissionsAndroid.PERMISSIONS.READ_EXTERNAL_STORAGE, // fallback for older Android
+                permission,
                 {
                     title: 'Storage Permission',
-                    message: 'App needs access to your photos.',
+                    message: 'App needs access to your photos to upload product images.',
                     buttonNeutral: 'Ask Me Later',
                     buttonNegative: 'Cancel',
                     buttonPositive: 'OK',
                 }
             );
+            
+            console.log('🔍 Permission result:', granted);
             return granted === PermissionsAndroid.RESULTS.GRANTED;
         }
         return true; // iOS handled via Info.plist
@@ -605,25 +626,32 @@ const AddProductScreen = ({ navigation, route }: ProfileScreenProps) => {
             return;
         }
 
-        const hasPermission = await requestStoragePermission();
-
-        if (!hasPermission) {
-            showCustomAlert('Permission Denied', 'You need to grant storage permission to select an image.', 'error');
-            return;
-        }
+        // Show loading state while checking permissions
+        setUploading(true);
 
         try {
-    
+            // Request permission and wait for it to be fully granted
+            const hasPermission = await requestStoragePermission();
+
+            if (!hasPermission) {
+                showCustomAlert('Permission Denied', 'You need to grant storage permission to select an image.', 'error');
+                return;
+            }
+
+            // Add a small delay to ensure permission is fully processed
+            await new Promise(resolve => setTimeout(resolve, 100));
+
+            console.log('🔍 Opening image picker...');
             const result = await launchImageLibrary({
                 mediaType: 'photo',
                 quality: 0.8,
                 selectionLimit: 5
-            })
+            });
 
-    
+            console.log('🔍 Image picker result:', result);
 
             if (result.didCancel) {
-    
+                console.log('🔍 User cancelled image selection');
                 return;
             }
 
@@ -638,7 +666,7 @@ const AddProductScreen = ({ navigation, route }: ProfileScreenProps) => {
                     uri: asset.uri,
                     type: asset.type ?? 'image/jpeg',
                     name: asset.fileName || 'upload.jpg',
-                }))
+                }));
 
                 // Check if adding these photos would exceed the limit
                 const totalPhotos = photos.length + formattedPhotos.length;
@@ -654,12 +682,15 @@ const AddProductScreen = ({ navigation, route }: ProfileScreenProps) => {
 
                 // Append new photos to existing ones
                 setPhotos(prev => [...prev, ...formattedPhotos]);
+                console.log('✅ Images added successfully');
             } else {
                 console.warn('No image assets found');
             }
         } catch (error) {
             console.error('Error picking image:', error);
             showCustomAlert('Error', 'An error occurred while selecting the image.', 'error');
+        } finally {
+            setUploading(false);
         }
     }
 

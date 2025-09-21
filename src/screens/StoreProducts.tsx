@@ -175,19 +175,22 @@ const StoreProducts = ({ navigation }: ProfileScreenProps) => {
 
 	useFocusEffect(
 		useCallback(() => {
-			const refreshData = async () => {
-				console.log("🔄 StoreProducts: Refreshing data...");
-				const result = await refetch();
-				if (result.data?.products) {
-					console.log(
-						"✅ StoreProducts: Data refreshed, products count:",
-						result.data.products.length
-					);
-					// The filtering useEffect will handle setting the filtered products
-				}
-			};
-			refreshData();
-		}, [refetch])
+			// Only refresh data when screen is actually focused
+			if (navigation.isFocused()) {
+				const refreshData = async () => {
+					console.log("🔄 StoreProducts: Refreshing data...");
+					const result = await refetch();
+					if (result.data?.products) {
+						console.log(
+							"✅ StoreProducts: Data refreshed, products count:",
+							result.data.products.length
+						);
+						// The filtering useEffect will handle setting the filtered products
+					}
+				};
+				refreshData();
+			}
+		}, [refetch, navigation])
 	);
 
 	// Handle Add Product button press with validation
@@ -243,39 +246,43 @@ const StoreProducts = ({ navigation }: ProfileScreenProps) => {
 				seller={item.seller}
 				size={item.size}
 				unit={item.unit}
-				onPress={async () => {
+				onPress={() => {
+					console.log('🔄 Product click started:', {
+						productId: item.id,
+						productName: item.name,
+						isNavigating,
+						appInitializationComplete,
+						user: user?.id,
+						timestamp: new Date().toISOString()
+					});
+					
 					// Guard: Prevent multiple navigation calls
 					if (isNavigating) {
 						console.log('🚫 Navigation already in progress, ignoring click');
 						return;
 					}
 					
-					// Guard: Check if app initialization is complete
+					// Simple check: If not ready, just return early
 					if (!appInitializationComplete) {
-						console.log('⏳ App initialization not complete, waiting...');
-						
-						// Wait for app initialization to complete
-						await new Promise((resolve) => {
-							const checkInitialization = () => {
-								if (appInitializationComplete) {
-									resolve(true);
-								} else {
-									setTimeout(checkInitialization, 100);
-								}
-							};
-							checkInitialization();
-						});
+						console.log('⏳ App not ready, please wait a moment');
+						return;
 					}
 					
-					console.log('✅ App initialization complete, navigating...');
+					console.log('✅ App ready, navigating...');
 					setIsNavigating(true);
 					
-					// Navigate immediately - no timeout needed
+					// Navigate immediately - no async operations
 					navigation.navigate("ProductDetails", {
 						item: item,
 						isSeller: true,
 					});
-					setIsNavigating(false);
+					
+					// Reset navigation state after a brief moment
+					setTimeout(() => {
+						setIsNavigating(false);
+					}, 1000);
+					
+					console.log('✅ Navigation completed');
 				}}
 			/>
 		);

@@ -56,6 +56,8 @@ const ProductDetailScreen = ({
 	const { item, isSeller } = route.params;
 	console.log("item", item.address?.zipcode);
 	console.log("isSeller", isSeller);
+	console.log("item", item.quantity);
+	console.log("item", item.size);
 	const [sellerDisplayName, setSellerDisplayName] =
 		useState<string>("Loading...");
 	const [currentImageIndex, setCurrentImageIndex] = useState(0);
@@ -188,7 +190,7 @@ const ProductDetailScreen = ({
 			price: item.price,
 			quantity: item.quantity,
 			unit: item.unit,
-			stocks: item.bagsAvailable,
+			stocks: item.quantity,
 			size: item.size,
 			image: item.photos[0],
 			pickupSchedule: item.pickupSchedule || {
@@ -338,7 +340,7 @@ const ProductDetailScreen = ({
 				<View style={{ alignItems: "center" }}>
 					<Text
 						style={{ fontSize: 20, fontWeight: "bold" }}
-					>{`${item?.name} (${item?.variety})`}</Text>
+					>{`${item?.name} ${item?.variety ? `(${item?.variety})` : ''}`}</Text>
 					<View
 						style={{ flexDirection: "row", alignItems: "flex-end" }}
 					>
