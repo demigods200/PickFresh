@@ -1,11 +1,13 @@
-import { useMutation } from "@apollo/client";
+import { useMutation, useQuery } from "@apollo/client";
 import { initPaymentSheet, presentPaymentSheet } from "@stripe/stripe-react-native";
 import moment from "moment";
-import { useEffect, useState } from "react";
+import React, { useEffect, useState } from "react";
 import { Alert, Image, Modal, ScrollView, StyleSheet, Text, TouchableOpacity, View } from "react-native";
 import stripe from "../api/gaphql/mutations/stripe";
 // Removed mock data import - using real backend data
+import { useFocusEffect } from "@react-navigation/native";
 import { StackScreenProps } from "@react-navigation/stack";
+import products from "../api/gaphql/queries/products";
 import { Button, Spacer } from "../components/atoms";
 import functions from "../functions";
 import { CreateOrderInput } from "../services/orderService";
@@ -58,6 +60,9 @@ const PayScreen = ({ route, navigation }: PayScreenProps) => {
     const [isPaymentSheetLoading, setIsPaymentsheetLoading] = useState(false);
     const [isSuccessModalVisible, setIsSuccessModalVisible] = useState(false);
     
+    // Dynamic stock state - starts with route param, updates from backend
+    const [currentStocks, setCurrentStocks] = useState<number>(stocks);
+    
     // Order store for creating orders after payment
     const { createOrder } = useOrderStore();
 
@@ -69,7 +74,14 @@ const PayScreen = ({ route, navigation }: PayScreenProps) => {
 
      const pickupdate = pickupSchedule?.date && pickupSchedule.repeat ? `${functions.getPickupWeekdays(pickupSchedule?.repeat as string, pickupSchedule?.date as string)} - ` : '';
 
-    const [createPaymentIntent] = useMutation(stripe.CREATE_PAYMENT_INTENT)
+    const [createPaymentIntent] = useMutation(stripe.CREATE_PAYMENT_INTENT);
+    
+    // Query to fetch updated product stock
+    const { data: productData, refetch: refetchProduct } = useQuery(products.GET_PRODUCT, {
+        variables: { id: productId },
+        skip: !productId, // Skip query if no productId
+        fetchPolicy: 'cache-and-network', // Always try to get fresh data
+    });
 
 
 
@@ -136,7 +148,30 @@ const PayScreen = ({ route, navigation }: PayScreenProps) => {
     useEffect(() => {
         const totalPrice = (price as number) * itemCount;
         setTotalAmount(totalPrice);
-    }, [itemCount])
+    }, [itemCount]);
+
+    // Update stock when product data changes
+    useEffect(() => {
+        if (productData?.product?.quantity !== undefined) {
+            console.log('📦 Updating stock from backend:', productData.product.quantity);
+            setCurrentStocks(productData.product.quantity);
+            
+            // If stock becomes 0, reset item count to 0
+            if (productData.product.quantity === 0 && itemCount > 0) {
+                setItemCount(0);
+            }
+        }
+    }, [productData, itemCount]);
+
+    // Refetch product data when screen gains focus
+    useFocusEffect(
+        React.useCallback(() => {
+            console.log('🔄 PayScreen focused - refetching product stock');
+            if (productId) {
+                refetchProduct();
+            }
+        }, [productId, refetchProduct])
+    );
 
 
     const handlePay = async () => {
@@ -238,7 +273,7 @@ const PayScreen = ({ route, navigation }: PayScreenProps) => {
 
                 <Text style={styles.quantity}>{quantity}</Text>
 
-                <TouchableOpacity onPress={onIncrease} style={[styles.button, stocks <= itemCount && styles.disabledButton]} disabled={stocks <= itemCount}>
+                <TouchableOpacity onPress={onIncrease} style={[styles.button, currentStocks <= itemCount && styles.disabledButton]} disabled={currentStocks <= itemCount}>
                     <Text style={styles.buttonText}>+</Text>
                 </TouchableOpacity>
             </View>
@@ -266,7 +301,7 @@ const PayScreen = ({ route, navigation }: PayScreenProps) => {
                             <Text style={{ fontSize: 12 }}>{`${moment(pickupSchedule.startTime, 'HH:mm:ss').format('h:mm A')} - ${moment(pickupSchedule.endTime, 'HH:mm:ss').format('h:mm A')}`}</Text>
                         </View>
                         <Spacer size={5} />
-                        <Text style={{ fontSize: 12 }}>{`Stocks left: ${stocks}`}</Text>
+                        <Text style={{ fontSize: 12 }}>{`Stocks left: ${currentStocks}`}</Text>
                     </View>
                     <Spacer size={25} />
                     <ItemCounter
