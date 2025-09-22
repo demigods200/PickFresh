@@ -584,6 +584,23 @@ const Browse = ({ navigation }: BrowseScreenProps) => {
           {hasFilterApplied && <View style={styles.redDot} />}
         </TouchableOpacity>
       </View>
+      
+      {/* TEMPORARY TEST BUTTON - Remove after demo */}
+      <TouchableOpacity 
+        style={{ 
+          backgroundColor: '#FF6B6B', 
+          padding: 10, 
+          margin: 10, 
+          borderRadius: 8, 
+          alignItems: 'center' 
+        }} 
+        onPress={() => navigation.navigate('SellerProfile', { id: 'Blood Orange' })}
+      >
+        <Text style={{ color: 'white', fontWeight: 'bold' }}>
+          🧪 TEST: Show SellerProfile Screen
+        </Text>
+      </TouchableOpacity>
+      
       {loading ? (
         <View style={{ flex: 1, justifyContent: 'center', alignItems: 'center' }}>
           <ActivityIndicator size="large" color={config.colors.background} />
