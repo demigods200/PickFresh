@@ -1,15 +1,15 @@
 import { useMutation } from "@apollo/client";
 import { useState } from "react";
 import {
-	ActivityIndicator,
-	Alert,
-	Dimensions,
-	Image,
-	SafeAreaView,
-	StyleSheet,
-	Text,
-	TouchableOpacity,
-	View,
+    ActivityIndicator,
+    Alert,
+    Dimensions,
+    Image,
+    SafeAreaView,
+    StyleSheet,
+    Text,
+    TouchableOpacity,
+    View,
 } from "react-native";
 import { TextInput } from "react-native-paper";
 import user from "../api/gaphql/mutations/user";
@@ -83,8 +83,14 @@ const LoginScreen = ({ navigation }: ApplicationScreenProps) => {
 							firstName: res.data.signInWithFirebase.user.firstName,
 							lastName: res.data.signInWithFirebase.user.lastName,
 							phoneNumber: res.data.signInWithFirebase.user.phoneNumber,
-							userType: res.data.signInWithFirebase.user.userType
-					
+							userType: res.data.signInWithFirebase.user.userType,
+							address: validationRes.data.validateToken.address || {
+								street: '',
+								city: '',
+								state: '',
+								zipcode: '',
+								country: 'United States'
+							}
 						});
 						setAuthenticated(true);
 						
@@ -169,7 +175,14 @@ const LoginScreen = ({ navigation }: ApplicationScreenProps) => {
 								firstName: validationRes.data.validateToken.firstName,
 								lastName: validationRes.data.validateToken.lastName,
 								phoneNumber: validationRes.data.validateToken.phoneNumber,
-								userType: validationRes.data.validateToken.userType
+								userType: validationRes.data.validateToken.userType,
+								address: validationRes.data.validateToken.address || {
+									street: '',
+									city: '',
+									state: '',
+									zipcode: '',
+									country: 'United States'
+								}
 							});
 							setAuthenticated(true);
 							

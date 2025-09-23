@@ -37,6 +37,13 @@ query User($input: UserQueryInput!) {
     lastName
     phoneNumber
     userType
+    address {
+      street
+      city
+      state
+      country
+      zipcode
+    }
   }
 }
 `;

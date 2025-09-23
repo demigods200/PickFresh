@@ -56,7 +56,14 @@ const Startup = () => {
             setUser({
               id: validationRes.data.validateToken.id,
               email: validationRes.data.validateToken.email,
-              profileImage: ''
+              profileImage: '',
+              address: validationRes.data.validateToken.address || {
+                street: '',
+                city: '',
+                state: '',
+                zipcode: '',
+                country: 'United States'
+              }
             });
             setAuthenticated(true);
             

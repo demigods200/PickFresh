@@ -369,7 +369,7 @@ const ProductDetailScreen = ({
 				{/* <TouchableOpacity style={{ flexDirection: 'row', alignItems: 'center' }} onPress={() => navigation.navigate('SellerProfile', {id: data?.name as string})}> */}
 				<TouchableOpacity
 					style={{ flexDirection: "row", alignItems: "center" }}
-					onPress={() => {}}
+					onPress={() => navigation.navigate('SellerProfile', {id: item.seller})}
 				>
 					<MIcons
 						name="account"

@@ -23,6 +23,13 @@ const AccountDetails = () => {
         phoneNumber: userStorage?.phoneNumber || '',
         // profileImage: userStorage?.profileImage || '', // Commented out - backend not ready
         userType: userStorage?.userType || null,
+        address: {
+            street: (userStorage?.address as any)?.street || '',
+            city: (userStorage?.address as any)?.city || '',
+            state: (userStorage?.address as any)?.state || '',
+            zipcode: (userStorage?.address as any)?.zipcode || '',
+            country: (userStorage?.address as any)?.country || 'United States',
+        }
     });
     const [refreshKey, setRefreshKey] = useState(0);
 
@@ -36,7 +43,14 @@ const AccountDetails = () => {
                 email: userStorage.email || '',
                 phoneNumber: userStorage.phoneNumber || '',
                 // profileImage: userStorage.profileImage || '', // Commented out - backend not ready
-                userType: userStorage.userType || null
+                userType: userStorage.userType || null,
+                address: {
+                    street: (userStorage.address as any)?.street || '',
+                    city: (userStorage.address as any)?.city || '',
+                    state: (userStorage.address as any)?.state || '',
+                    zipcode: (userStorage.address as any)?.zipcode || '',
+                    country: (userStorage.address as any)?.country || 'United States',
+                }
             })
         }
     }, [userStorage?.id]) // Only update when user ID changes (login/logout)
@@ -99,8 +113,13 @@ const AccountDetails = () => {
             { label: 'Last Name', value: localUserData.lastName, key: 'last_name' },
             { label: 'Email', value: localUserData.email, key: 'email' },
             { label: 'Phone Number', value: localUserData.phoneNumber, key: 'phone' },
+            { label: 'Street Address', value: localUserData.address.street, key: 'street' },
+            { label: 'City', value: localUserData.address.city, key: 'city' },
+            { label: 'State', value: localUserData.address.state, key: 'state' },
+            { label: 'Zip Code', value: localUserData.address.zipcode, key: 'zipcode' },
+            { label: 'Country', value: localUserData.address.country, key: 'country' },
         ];
-    }, [localUserData.firstName, localUserData.lastName, localUserData.email, localUserData.phoneNumber, localUserData.userType, refreshKey])
+    }, [localUserData.firstName, localUserData.lastName, localUserData.email, localUserData.phoneNumber, localUserData.userType, localUserData.address, refreshKey])
 
     // Validation function for required fields
     const validateRequiredFields = useCallback(() => {
@@ -158,6 +177,13 @@ const AccountDetails = () => {
                         lastName: localUserData.lastName,
                         phoneNumber: localUserData.phoneNumber,
                         userType: localUserData.userType || undefined,
+                        address: {
+                            street: localUserData.address.street,
+                            city: localUserData.address.city,
+                            state: localUserData.address.state,
+                            zipcode: localUserData.address.zipcode,
+                            country: localUserData.address.country,
+                        }
                     }
                 }
             })
@@ -175,7 +201,14 @@ const AccountDetails = () => {
                     lastName: localUserData.lastName,
                     phoneNumber: localUserData.phoneNumber,
                     // profileImage: localUserData.profileImage, // Commented out - backend not ready
-                    userType: localUserData.userType || undefined
+                    userType: localUserData.userType || undefined,
+                    address: {
+                        street: localUserData.address.street,
+                        city: localUserData.address.city,
+                        state: localUserData.address.state,
+                        zipcode: localUserData.address.zipcode,
+                        country: localUserData.address.country,
+                    }
                 };
                 
                 setUser(updatedUser);
@@ -236,6 +269,21 @@ const AccountDetails = () => {
                 case 'phone':
                     updated.phoneNumber = value;
                     break;
+                case 'street':
+                    updated.address = { ...updated.address, street: value };
+                    break;
+                case 'city':
+                    updated.address = { ...updated.address, city: value };
+                    break;
+                case 'state':
+                    updated.address = { ...updated.address, state: value };
+                    break;
+                case 'zipcode':
+                    updated.address = { ...updated.address, zipcode: value };
+                    break;
+                case 'country':
+                    updated.address = { ...updated.address, country: value };
+                    break;
                 default:
                     break;
             }
@@ -245,7 +293,7 @@ const AccountDetails = () => {
 
     // Simplified render function
     const renderDetails = ({ item }: { item: { label: string; value: string, key: string, isImage?: boolean, isSelector?: boolean } }) => {
-        const isEditable = item.key !== 'email';
+        const isEditable = item.key !== 'email' && item.key !== 'country';
         const isImageField = item.isImage;
         const isSelectorField = item.isSelector;
         

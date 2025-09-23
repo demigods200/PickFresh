@@ -61,6 +61,13 @@ mutation ValidateToken($input: ValidateTokenInput!) {
     lastName
     phoneNumber
     userType
+    address {
+      street
+      city
+      state
+      zipcode
+      country
+    }
   }
 }
 `;
@@ -76,6 +83,13 @@ mutation UpdateUserProfile($input: UpdateUserInput!) {
       userType
       createdAt
       updatedAt
+      address {
+        street
+        city
+        state
+        zipcode
+        country
+      }
     }
   }
 `;

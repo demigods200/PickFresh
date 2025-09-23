@@ -17,6 +17,14 @@ interface StoreInformation {
     storeEmail?: string;
 }
 
+interface Address {
+    street?: string;
+    city?: string;
+    state?: string;
+    zipcode?: string;
+    country?: string;
+}
+
 interface User {
     id: string;
     email: string;
@@ -24,7 +32,7 @@ interface User {
     lastName?: string;
     phoneNumber?: string;
     profileImage?: string;
-    address?: unknown;
+    address?: Address;
     userType?: 'buyer' | 'seller' | undefined;
     bankInformation?: BankInformation;
     storeInformation?: StoreInformation;
@@ -105,8 +113,8 @@ const useUserStore = create<UserStore>((set) => ({
                         userType: userData.userType,
                         // profileImage: userData.profileImage, // Commented out as per user request
                         address: userData.address,
-                        bankInformation: userData.bankInformation,
-                        storeInformation: userData.storeInformation
+                        bankInformation: undefined, // Not available from userService
+                        storeInformation: undefined // Not available from userService
                     },
                     isAuthenticated: true,
                     isLoading: false

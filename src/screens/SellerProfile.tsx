@@ -1,226 +1,259 @@
+import { useQuery } from "@apollo/client";
 import axios from "axios";
 import { useEffect, useState } from "react";
-import { FlatList, Image, ImageSourcePropType, ScrollView, StyleSheet, Text, TouchableOpacity, View } from "react-native";
+import { FlatList, Image, ScrollView, StyleSheet, Text, TouchableOpacity, View } from "react-native";
 import MapView, { Marker } from "react-native-maps";
 import MIcons from 'react-native-vector-icons/MaterialCommunityIcons';
-import fruitData from '../api/mockData';
+import productsQueries from "../api/gaphql/queries/products";
+import userQueries from "../api/gaphql/queries/user";
 import { Button, LineBreaker, Spacer } from "../components/atoms";
+import functions from "../functions";
 import { config } from "../themes/_config";
 
 type ProductType = {
+    id: string;
     name: string;
     seller: string;
     price: number;
     quantity: number;
     unit: string;
-    image: ImageSourcePropType;
-    location: string;
-    rating: number;
+    photos: string[];
+    address: {
+        street: string;
+        city: string;
+        state: string;
+        zipcode: string;
+        country: string;
+    } | null;
     size: string;
+    variety: string;
+    type: string;
 }
 
-const mockData: ProductType[] = [
-    {
-        name: 'Blood Orange',
-        price: 2.99,
-        quantity: 3,
-        unit: 'pcs',
-        image: require('../images/fruits/bloodorange.jpg'),
-        location: 'California',
-        rating: 4.5,
-        size: 'Large',
-        seller: 'Fresh Fruits Co.'
-    },
-    {
-        name: 'Navel Orange',
-        price: 5.99,
-        quantity: 5,
-        unit: 'pcs',
-        image: require('../images/fruits/navel.jpg'),
-        location: 'Florida',
-        rating: 2.5,
-        size: 'Small',
-        seller: 'Fresh Fruits Co.'
-    },
-    {
-        name: 'Valencia Orange',
-        price: 2,
-        quantity: 1,
-        unit: 'kg',
-        image: require('../images/fruits/valencia.jpg'),
-        location: 'California',
-        rating: 3.0,
-        size: 'Medium',
-        seller: 'Fresh Fruits Co.'
-    },
-    {
-        name: 'Blood Orange',
-        price: 2.99,
-        quantity: 3,
-        unit: 'pcs',
-        image: require('../images/fruits/bloodorange.jpg'),
-        location: 'California',
-        rating: 4.5,
-        size: 'Large',
-        seller: 'Fresh Fruits Co.'
-    },
-    {
-        name: 'Navel Orange',
-        price: 5.99,
-        quantity: 5,
-        unit: 'pcs',
-        image: require('../images/fruits/navel.jpg'),
-        location: 'Florida',
-        rating: 2.5,
-        size: 'Small',
-        seller: 'Fresh Fruits Co.'
-    },
-    {
-        name: 'Valencia Orange',
-        price: 2,
-        quantity: 1,
-        unit: 'kg',
-        image: require('../images/fruits/valencia.jpg'),
-        location: 'California',
-        rating: 3.0,
-        size: 'Medium',
-        seller: 'Fresh Fruits Co.'
-    }
-]
-
-const SellerProfile = ({navigation, route}) => {
+const SellerProfile = ({navigation, route}: {navigation: any, route: any}) => {
 
     const {id} = route.params
-    const data = fruitData.allFruits.find(item => item.name === id)
-
-    const [region, setRegion] = useState(null)
-
-    const [address, setAddress] = useState(data?.address)
-   
-
-    const getCoordinates = async (address: string) => {
-
-        const apiKey = "AIzaSyDzHyPGPiyk71S9NJl1t6TL06nSuacAATw"
-        const url = `https://maps.googleapis.com/maps/api/geocode/json?address=${encodeURIComponent(address)}&key=${apiKey}`;
     
-        try {
-          const response = await axios.get(url);
-          if (response.data.status === 'OK') {
-            const { lat, lng } = response.data.results[0].geometry.location;
-            return { latitude: lat, longitude: lng };
-          } else {
-            console.warn('Geocoding failed:', response.data.status);
-            return null;
-          }
-    
-        } catch (error) {
-          console.error('Error fetching coordinates:', error);
-          return null;
+    // Get seller/user info by ID
+    const { data: sellerData, loading: sellerLoading, error: sellerError } = useQuery(userQueries.GET_USER_BY_ID, {
+        variables: {input: {id}},
+        errorPolicy: 'all'
+    });
+
+    // Debug logging for query states
+    console.log('🔍 SellerProfile Debug:');
+    console.log('  - ID from route params:', id);
+    console.log('  - sellerLoading:', sellerLoading);
+    console.log('  - sellerError:', sellerError);
+    console.log('  - sellerData:', sellerData);
+
+    // Get all products and filter by seller ID
+    const { data: productsData, loading: productsLoading, error: productsError } = useQuery(productsQueries.GET_PRODUCTS, {
+        errorPolicy: 'all'
+    });
+
+    const [region, setRegion] = useState<{
+        latitude: number;
+        longitude: number;
+        latitudeDelta: number;
+        longitudeDelta: number;
+    } | null>(null);
+    const [sellerProducts, setSellerProducts] = useState<ProductType[]>([]);
+
+    // Filter products by seller ID
+    useEffect(() => {
+        if (productsData?.products) {
+            console.log('=========================')
+            console.log('productsData useEffect called');
+            console.log(productsData.products);
+            console.log('=========================')
+            const filteredProducts = productsData.products.filter((product: ProductType) => product.seller === id);
+            setSellerProducts(filteredProducts);
+            console.log('=========================')
+            console.log('filteredProducts', filteredProducts);
+            console.log('=========================')
         }
-    
-      }
+    }, [productsData, id]);
 
+    // Get coordinates for map
+    const getCoordinates = async (address: any) => {
+        if (!address) return null;
+        const apiKey = "AIzaSyDzHyPGPiyk71S9NJl1t6TL06nSuacAATw";
+        const fullAddress = `${address.street}, ${address.city}, ${address.state} ${address.zipcode}, ${address.country}`;
+        const url = `https://maps.googleapis.com/maps/api/geocode/json?address=${encodeURIComponent(fullAddress)}&key=${apiKey}`;
+        
+        try {
+            const response = await axios.get(url);
+            if (response.data.status === 'OK') {
+                const { lat, lng } = response.data.results[0].geometry.location;
+                return { latitude: lat, longitude: lng };
+            } else {
+                console.warn('Geocoding failed:', response.data.status);
+                return null;
+            }
+        } catch (error) {
+            console.error('Error fetching coordinates:', error);
+            return null;
+        }
+    };
+
+    // Set map region when seller data loads
     useEffect(() => {
         const fetchCoordinates = async () => {
-            const coordinates = await getCoordinates(address as string);
-            console.log(coordinates)
-            if (coordinates) {
-                setRegion({
-                    latitude: coordinates.latitude,
-                    longitude: coordinates.longitude,
-                    latitudeDelta: 0.01,
-                    longitudeDelta: 0.01,
-                });
+            if (sellerData?.user?.address) {
+                const coordinates = await getCoordinates(sellerData.user.address);
+
+                if (coordinates) {
+                    setRegion({
+                        latitude: coordinates.latitude,
+                        longitude: coordinates.longitude,
+                        latitudeDelta: 0.01,
+                        longitudeDelta: 0.01,
+                    });
+                }
             }
         };
         fetchCoordinates();
-    },[address])
+    }, [sellerData]);
 
     const renderItem = ({ item }: { item: ProductType }) => {
+        const imageUri = item.photos && item.photos.length > 0 ? functions.convertToUrl(item.photos[0]) : null;
+        const fruitImage = { uri: imageUri };
+        const defaultImage = require('../images/default.png');
+        
         return (
-            <TouchableOpacity style={styles.itemContainer} onPress={() => navigation.navigate('ProductDetails', {id: item.name})}>
+            <TouchableOpacity 
+                style={styles.itemContainer} 
+                onPress={() => navigation.navigate('ProductDetails', {item: item})}
+            >
                 <View style={{ flex: .8 }}>
-                    <Image source={item.image} resizeMode="cover" style={styles.imageStyle} />
+                    <Image 
+                        source={imageUri ? fruitImage : defaultImage} 
+                        resizeMode="contain" 
+                        style={styles.imageStyle} 
+                    />
                 </View>
                 <View style={{ flex: 2 }}>
                     <View style={styles.detailsContainer}>
-                        <Text style={styles.title} numberOfLines={1}>{item.name}</Text>
-                        <View style={styles.rowContainer}>
-                            <MIcons name='star' size={10} color='orange' />
-                            <Text style={styles.detailsText}>{item.rating}</Text>
-                        </View>
-
+                        <Text style={styles.title} numberOfLines={1}>
+                            {item.variety ? `${item.name} (${item.variety})` : item.name}
+                        </Text>
                         <View style={{ ...styles.rowContainer, alignItems: 'flex-end' }}>
-                            <Text style={styles.priceText}>{`$${item.price.toFixed(2)}`}</Text>
+                            <Text style={styles.priceText}>{`$${(item.price / 100).toFixed(2)}`}</Text>
                             <Spacer horizontal size={2} />
-                            <Text style={{ ...styles.detailsText, bottom: 0, color: config.colors.darkGray }}>{`/ ${item.quantity} ${item.unit} - ${item.size}`}</Text>
+                            <Text style={{ ...styles.detailsText, bottom: 0, color: config.colors.darkGray }}>
+                                {`/ ${item.quantity} ${item.unit} - ${item.size}`}
+                            </Text>
                         </View>
                     </View>
                 </View>
             </TouchableOpacity>
-        )
+        );
+    };
+
+    // Loading state
+    if (sellerLoading || productsLoading) {
+        return (
+            <View style={{ flex: 1, justifyContent: 'center', alignItems: 'center' }}>
+                <Text>Loading seller profile...</Text>
+            </View>
+        );
     }
+
+    // Error state
+    if (sellerError || productsError) {
+        return (
+            <View style={{ flex: 1, justifyContent: 'center', alignItems: 'center' }}>
+                <Text>Error loading seller profile</Text>
+            </View>
+        );
+    }
+
+    const seller = sellerData?.user;
+    const sellerName = seller ? `${seller.firstName} ${seller.lastName}` : 'Unknown Seller';
+    const sellerAddress = seller?.address;
+    const fullAddress = sellerAddress ? 
+        `${sellerAddress.street}, ${sellerAddress.city}, ${sellerAddress.state} ${sellerAddress.zipcode}, ${sellerAddress.country}` : 
+        'Address not available';
 
     return (
         <ScrollView style={{ flex: 1, backgroundColor: 'white', paddingHorizontal: 15, paddingVertical: 20 }}>
             <View style={{ flexDirection: 'row' }}>
                 <MIcons name="account-circle" size={60} />
                 <Spacer size={5} horizontal />
-                <View style={{ paddingVertical: 6 }}>
-                    <Text style={{ fontSize: 20 }}>{data?.seller}</Text>
-                    <View style={{ flexDirection: 'row', alignItems: 'center' }}>
-                        <Text style={{ fontSize: 16 }} numberOfLines={2}>{data?.address}</Text>
+                <View style={{ flex: 1, paddingVertical: 6 }}>
+                    <Text style={{ fontSize: 20 }}>{sellerName}</Text>
+                    <View style={{ flexDirection: 'row', alignItems: 'flex-start' }}>
+                        <Text style={{ fontSize: 16, flex: 1 }} numberOfLines={3}>{fullAddress}</Text>
                     </View>
                 </View>
             </View>
             <Spacer />
             <LineBreaker />
-            <View style={{ height: 220 }}>
-                <FlatList data={mockData} renderItem={renderItem} numColumns={2} scrollEnabled={false} />
-                <TouchableOpacity style={{ alignSelf: 'flex-end' }} onPress={() => navigation.navigate('SellerProducts')}>
-                    <Text style={{ fontSize: 14, color: config.colors.darkGray, textDecorationLine: 'underline', textAlign: 'right' }}>See all products</Text>
+            <View style={{ minHeight: 220 }}>
+                <FlatList 
+                    data={sellerProducts.slice(0, 4)} 
+                    renderItem={renderItem} 
+                    numColumns={2} 
+                    scrollEnabled={false}
+                    columnWrapperStyle={{ justifyContent: 'space-between' }}
+                    ItemSeparatorComponent={() => <View style={{ height: 10 }} />}
+                />
+                <TouchableOpacity 
+                    style={{ alignSelf: 'flex-end' }} 
+                    onPress={() => navigation.navigate('SellerProducts')}
+                >
+                    <Text style={{ fontSize: 14, color: config.colors.darkGray, textDecorationLine: 'underline', textAlign: 'right' }}>
+                        See all products
+                    </Text>
                 </TouchableOpacity>
-
             </View>
             <Spacer size={10} />
             <LineBreaker />
             <View style={{ minHeight: 50, paddingVertical: 5 }}>
                 <Text style={{ fontSize: 14, fontWeight: "500" }}>Pickup Instructions: </Text>
-                <Text style={{ fontSize: 14, }}>Please pick up your order at 17216 Van Blvd, LA 91346, Monday to Friday between 9 AM and 5 PM; call or text us at (555) 123-4567 when you arrive, and park in the designated area near the entrance.</Text>
+                <Text style={{ fontSize: 14 }}>
+                    Please pick up your order at {fullAddress}, Monday to Friday between 9 AM and 5 PM; 
+                    call or text us at {seller?.phoneNumber || '(555) 123-4567'} when you arrive, and park in the designated area near the entrance.
+                </Text>
             </View>
             <LineBreaker />
-            <View style={{ height: 300, paddingVertical: 5 }} >
-               {region && <MapView
-                    style={styles.map}
-                    //specify our coordinates.
-                    region={region}
-                    zoomControlEnabled={true}
-                >
-
-                    <Marker coordinate={{latitude: region.latitude, longitude: region.longitude}}/>
-                </MapView>}
+            <View style={{ height: 300, paddingVertical: 5 }}>
+                {region && (
+                    <MapView
+                        style={styles.map}
+                        region={region}
+                        zoomControlEnabled={true}
+                    >
+                        <Marker coordinate={{latitude: region.latitude, longitude: region.longitude}}/>
+                    </MapView>
+                )}
             </View>
             <LineBreaker />
             <Spacer />
-            <Button title="Message Seller" onPress={() => navigation.navigate('Conversation', {name: data?.seller})} />
+            <Button 
+                title="Message Seller" 
+                onPress={() => navigation.navigate('Conversation', {name: sellerName})} 
+            />
             <Spacer size={40} />
         </ScrollView>
-    )
+    );
 }
 
 const styles = StyleSheet.create({
     itemContainer: {
-        height: 55, borderRadius: 10,
-        flex: 1,
+        height: 55, 
+        borderRadius: 10,
+        width: '48%',
         shadowColor: '#000',
         shadowOffset: { width: 0, height: 5 },
         shadowOpacity: 0.1,
         shadowRadius: 10,
         elevation: 5,
         backgroundColor: 'white',
-        marginVertical: 6,
         flexDirection: 'row',
-        marginHorizontal: 2
+        marginBottom: 10,
+        marginHorizontal: 1
     },
     imageStyle: {
         width: '100%',
