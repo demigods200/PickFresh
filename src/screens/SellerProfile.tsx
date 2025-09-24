@@ -201,7 +201,7 @@ const SellerProfile = ({navigation, route}: {navigation: any, route: any}) => {
                 />
                 <TouchableOpacity 
                     style={{ alignSelf: 'flex-end' }} 
-                    onPress={() => navigation.navigate('SellerProducts')}
+                    onPress={() => navigation.navigate('SellerProducts', { id: id })}
                 >
                     <Text style={{ fontSize: 14, color: config.colors.darkGray, textDecorationLine: 'underline', textAlign: 'right' }}>
                         See all products

@@ -119,7 +119,9 @@ export type DiscoverStackParamList = {
     SellerProfile: {
         id: string
     };
-    SellerProducts: undefined;
+    SellerProducts: {
+        id: string
+    };
     AddProduct: {
         mode?: 'create' | 'edit';
         productId?: string;
@@ -161,7 +163,9 @@ export type BrowseStackParamList = {
     SellerProfile: {
         id: string
     };
-    SellerProducts: undefined;
+    SellerProducts: {
+        id: string
+    };
     AddProduct: {
         mode?: 'create' | 'edit';
         productId?: string;
@@ -200,7 +204,9 @@ export type FavouritesStackParamsList = {
     SellerProfile: {
         id: string
     };
-    SellerProducts: undefined;
+    SellerProducts: {
+        id: string
+    };
 }
 
 export type FavouritesScreenProps = StackScreenProps<FavouritesStackParamsList>
